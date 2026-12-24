@@ -1,0 +1,9 @@
+FROM shipments
+-- <- keyword
+|> WHERE weight > 0
+-- <- operator
+-- ^ keyword
+|> AGGREGATE COUNT(*) AS n GROUP BY region
+-- ^ keyword
+--           ^ function
+;

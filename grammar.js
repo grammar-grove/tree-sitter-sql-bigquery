@@ -31,7 +31,7 @@ module.exports = grammar({
       "literal",
     ],
   ],
-  conflicts: ($) => [[$.query_expr], [$.function_call]],
+  conflicts: ($) => [[$._query_term], [$.function_call], [$._literal, $.binary_expression]],
   externals: ($) => [$._string_start, $._string_content, $._string_end],
 
   word: ($) => $._unquoted_identifier,
@@ -145,6 +145,9 @@ module.exports = grammar({
           $.raise_statement,
           $.assert_statement,
           // DCL
+          $.create_row_access_policy_statement,
+          $.drop_row_access_policy_statement,
+          $.drop_all_row_access_policies_statement,
           $.grant_statement,
           $.revoke_statement,
           // Other
@@ -504,7 +507,8 @@ module.exports = grammar({
         field("table_name", $.identifier),
       ),
 
-    create_table_parameters: ($) => seq("(", commaSep1(choice($.column_definition, $.constraint_definition)), ")"),
+    create_table_parameters: ($) =>
+      seq("(", commaSep1(choice($.column_definition, $.constraint_definition)), optional(","), ")"),
     option_clause: ($) => seq(kw("OPTIONS"), "(", optional(sep1($.option_item, ",")), ")"),
     option_item: ($) => seq(field("key", $.identifier), "=", field("value", $._expression)),
 
@@ -564,6 +568,7 @@ module.exports = grammar({
           $._keyword_create,
           optional($.keyword_replace),
           optional($.keyword_temporary),
+          optional($.keyword_aggregate),
           kw("FUNCTION"),
           optional($.keyword_if_not_exists),
           field("routine_name", $.identifier),
@@ -572,9 +577,14 @@ module.exports = grammar({
           optional($.option_clause),
           choice(
             // SQL UDF
-            seq($._keyword_as, alias($._function_body_sql, $.create_function_body)),
+            seq($._keyword_as, alias($._function_body_sql, $.create_function_body), optional($.option_clause)),
             // Javascript UDF
-            seq($._function_language, $._keyword_as, alias($._function_body_js, $.create_function_body)),
+            seq(
+              $._function_language,
+              optional($.option_clause),
+              $._keyword_as,
+              alias($._function_body_js, $.create_function_body),
+            ),
           ),
         ),
       ),
@@ -625,8 +635,12 @@ module.exports = grammar({
     create_table_function_returns: ($) =>
       seq($._keyword_returns, kw("TABLE"), "<", commaSep1($.column_definition), ">"),
     _function_language: ($) => seq(kw("LANGUAGE"), alias($._unquoted_identifier, $.language)),
-    create_function_parameter: ($) => seq(optional($.identifier), choice($.type)),
-    create_function_parameters: ($) => seq("(", commaSep1($.create_function_parameter), ")"),
+    keyword_aggregate: (_) => kw("AGGREGATE"),
+    keyword_not_aggregate: (_) => kw("NOT AGGREGATE"),
+    create_function_parameter: ($) =>
+      seq(optional($.identifier), choice($.type, alias($._any_type, $.type)), optional($.keyword_not_aggregate)),
+    _any_type: (_) => kw("ANY TYPE"),
+    create_function_parameters: ($) => seq("(", optional(commaSep1($.create_function_parameter)), ")"),
     create_procedure_statement: ($) =>
       seq(
         $._keyword_create,
@@ -670,37 +684,171 @@ module.exports = grammar({
     set_operation: ($) =>
       prec.right(
         seq(
-          $.query_expr,
+          alias($._query_term, $.query_expr),
           field(
             "operator",
             choice(kw("UNION ALL"), kw("UNION DISTINCT"), kw("INTERSECT DISTINCT"), kw("EXCEPT DISTINCT")),
           ),
-          $.query_expr,
+          alias($._query_term, $.query_expr),
         ),
       ),
-    query_expr: ($) =>
-      prec(
+    query_expr: ($) => prec.right(10, seq($._query_term, repeat($.pipe_operator))),
+    // A query without pipe operators: those after a set operation apply to the whole of it. ~keep
+    _query_term: ($) =>
+      prec.right(
         10,
         seq(
           optional($.cte_clause),
-          choice($.select, seq("(", $.query_expr, ")"), $.set_operation),
+          choice($.select, seq("(", $.query_expr, ")"), $.set_operation, $.from_clause),
           optional($.order_by_clause),
           optional($.limit_clause),
         ),
       ),
-    select: ($) =>
+
+    /** *******************************************************************************
+     *  Pipe syntax
+     *  https://cloud.google.com/bigquery/docs/reference/standard-sql/pipe-syntax
+     * ***************************************************************************** */
+    pipe_operator: ($) =>
+      seq(
+        "|>",
+        choice(
+          $.pipe_select,
+          $.pipe_extend,
+          $.pipe_set,
+          $.pipe_drop,
+          $.pipe_rename,
+          $.pipe_as,
+          $.pipe_where,
+          $.pipe_limit,
+          $.pipe_aggregate,
+          $.pipe_distinct,
+          $.pipe_order_by,
+          $.pipe_set_operation,
+          $.pipe_join,
+          $.pipe_call,
+          $.pipe_window,
+          $.pipe_tablesample,
+          $.pipe_pivot,
+          $.pipe_unpivot,
+          $.pipe_with,
+          $.pipe_match_recognize,
+        ),
+      ),
+    pipe_select: ($) =>
       seq(
         kw("SELECT"),
         optional(choice(kw("ALL"), $._keyword_distinct)),
         optional(seq($._keyword_as, choice($._keyword_struct, kw("VALUE")))),
-        optional(choice($.aggregation_threshold_clause, $.differential_privacy_clause)),
         $.select_list,
-        optional($.from_clause),
-        optional($.where_clause),
-        optional($.group_by_clause),
-        optional($.having_clause),
-        optional($.qualify_clause),
-        optional($.window_clause),
+      ),
+    pipe_extend: ($) => seq(kw("EXTEND"), $.select_list),
+    pipe_window: ($) => seq($._keyword_window, $.select_list),
+    pipe_set: ($) => prec.right(seq(kw("SET"), commaSep1($.update_item), optional(","))),
+    pipe_drop: ($) => prec.right(seq($._keyword_drop, commaSep1($.identifier), optional(","))),
+    pipe_rename: ($) => prec.right(seq($._keyword_rename, commaSep1($.rename_item), optional(","))),
+    rename_item: ($) =>
+      seq(field("column_name", $.identifier), optional($._keyword_as), field("new_column_name", $.identifier)),
+    pipe_as: ($) => seq($._keyword_as, field("alias_name", $.identifier)),
+    pipe_where: ($) => $.where_clause,
+    pipe_limit: ($) => $.limit_clause,
+    pipe_aggregate: ($) =>
+      prec.right(
+        seq(
+          $.keyword_aggregate,
+          optional(seq(commaSep1($.pipe_aggregate_item), optional(","))),
+          optional($.pipe_group_by_clause),
+        ),
+      ),
+    pipe_group_by_clause: ($) =>
+      prec.right(
+        seq(choice(kw("GROUP BY"), kw("GROUP AND ORDER BY")), commaSep1($.pipe_aggregate_item), optional(",")),
+      ),
+    pipe_aggregate_item: ($) =>
+      prec.right(
+        seq(
+          choice($._expression, $.grouping_sets, $.rollup, $.cube),
+          optional($.as_alias),
+          optional($._direction_keywords),
+          optional($._nulls_preference),
+        ),
+      ),
+    pipe_distinct: ($) => $._keyword_distinct,
+    pipe_order_by: ($) => $.order_by_clause,
+    pipe_set_operation: ($) =>
+      prec.right(
+        seq(
+          optional($.join_type),
+          field(
+            "operator",
+            choice(
+              kw("UNION ALL"),
+              kw("UNION DISTINCT"),
+              kw("INTERSECT DISTINCT"),
+              kw("EXCEPT DISTINCT"),
+              kw("INTERSECT ALL"),
+              kw("EXCEPT ALL"),
+            ),
+          ),
+          optional(
+            choice(
+              seq(kw("BY NAME"), optional(seq(kw("ON"), "(", commaSep1($.identifier), ")"))),
+              seq(kw("CORRESPONDING"), optional(seq(kw("BY"), "(", commaSep1($.identifier), ")"))),
+            ),
+          ),
+          commaSep1($.select_subexpression),
+          optional(","),
+        ),
+      ),
+    pipe_join: ($) =>
+      prec.right(
+        seq(choice(seq(optional($.join_type), kw("JOIN")), kw("CROSS JOIN")), $.from_item, optional($.join_condition)),
+      ),
+    pipe_call: ($) => prec.right(seq(kw("CALL"), $.function_call, optional($.as_alias))),
+    pipe_tablesample: ($) => $.tablesample_operator,
+    pipe_pivot: ($) => $.pivot_operator,
+    pipe_unpivot: ($) => $.unpivot_operator,
+    pipe_with: ($) => prec.right(seq(kw("WITH"), commaSep1($.cte), optional(","))),
+    pipe_match_recognize: ($) =>
+      prec.right(
+        seq(
+          kw("MATCH_RECOGNIZE"),
+          "(",
+          optional($.window_partition_clause),
+          $.order_by_clause,
+          $.measures_clause,
+          optional($.after_match_clause),
+          $.pattern_clause,
+          $.define_clause,
+          optional($.option_clause),
+          ")",
+          optional($.as_alias),
+        ),
+      ),
+    measures_clause: ($) => seq(kw("MEASURES"), $.select_list),
+    after_match_clause: (_) => seq(kw("AFTER MATCH SKIP"), choice(kw("PAST LAST ROW"), kw("TO NEXT ROW"))),
+    pattern_clause: ($) => seq(kw("PATTERN"), "(", $.row_pattern, ")"),
+    row_pattern: ($) =>
+      repeat1(choice($.identifier, seq("(", $.row_pattern, ")"), "|", "^", "$", $.pattern_quantifier)),
+    pattern_quantifier: (_) => token(choice(/[*+?]\??/, /\{[0-9, ]*\}\??/)),
+    define_clause: ($) => seq(kw("DEFINE"), commaSep1($.pattern_variable_definition), optional(",")),
+    pattern_variable_definition: ($) =>
+      seq(field("variable_name", $.identifier), $._keyword_as, field("condition", $._expression)),
+    select: ($) =>
+      prec.right(
+        seq(
+          kw("SELECT"),
+          optional(choice(kw("ALL"), $._keyword_distinct)),
+          optional(seq($._keyword_as, choice($._keyword_struct, kw("VALUE")))),
+          optional(choice($.aggregation_threshold_clause, $.differential_privacy_clause)),
+          $.select_list,
+          optional($.from_clause),
+          optional($.where_clause),
+          optional($.group_by_clause),
+          optional($.having_clause),
+          optional($.qualify_clause),
+          optional($.window_clause),
+        ),
       ),
 
     select_list: ($) =>
@@ -949,7 +1097,8 @@ module.exports = grammar({
 
     unnest_operator: ($) => choice(seq(kw("UNNEST"), "(", $._expression, ")")),
     unnest_clause: ($) => prec.right(50, seq($.unnest_operator, optional($.as_alias), optional($.unnest_withoffset))),
-    unnest_withoffset: ($) => prec.left(2, seq(kw("WITH OFFSET"), optional(seq($._keyword_as, $._identifier)))),
+    unnest_withoffset: ($) =>
+      prec.left(2, seq(kw("WITH OFFSET"), optional(seq(optional($._keyword_as), $._identifier)))),
 
     /** *******************************************************************************
      *  DML Statement
@@ -1051,6 +1200,32 @@ module.exports = grammar({
      *  - Specification: https://github.com/google/zetasql/blob/master/docs/privileges.md
      * ***************************************************************************** */
 
+    create_row_access_policy_statement: ($) =>
+      seq(
+        $._keyword_create,
+        optional($.keyword_replace),
+        kw("ROW ACCESS POLICY"),
+        optional($.keyword_if_not_exists),
+        field("policy_name", $.identifier),
+        kw("ON"),
+        field("table_name", $.identifier),
+        optional($.grant_to_clause),
+        $.filter_using_clause,
+      ),
+    grant_to_clause: ($) => seq(kw("GRANT TO"), "(", commaSep1($._expression), optional(","), ")"),
+    filter_using_clause: ($) => seq(kw("FILTER USING"), "(", $._expression, ")"),
+    drop_row_access_policy_statement: ($) =>
+      seq(
+        $._keyword_drop,
+        kw("ROW ACCESS POLICY"),
+        optional($.keyword_if_exists),
+        field("policy_name", $.identifier),
+        kw("ON"),
+        field("table_name", $.identifier),
+      ),
+    drop_all_row_access_policies_statement: ($) =>
+      seq($._keyword_drop, kw("ALL ROW ACCESS POLICIES ON"), field("table_name", $.identifier)),
+
     grant_statement: ($) =>
       seq(
         kw("GRANT"),
@@ -1136,7 +1311,7 @@ module.exports = grammar({
     NULL: (_) => kw("NULL"),
     TRUE: (_) => kw("TRUE"),
     FALSE: (_) => kw("FALSE"),
-    _integer: (_) => /[-+]?\d+/,
+    _integer: (_) => /[-+]?(\d+|0[xX][0-9a-fA-F]+)/,
     _float: ($) => choice(/[-+]?\d+\.(\d*)([eE][+-]?\d+)?/, /(\d+)?\.\d+([eE][+-]?\d+)?/, /\d+[eE][+-]?\d+/),
     _float_or_integer: ($) => choice($._integer, $._float),
     numeric: ($) =>
@@ -1181,7 +1356,8 @@ module.exports = grammar({
     _positional_query_parameter: (_) => /\?/,
 
     type: ($) => $._bqtype,
-    _bqtype: ($) => choice($._type_struct, $._type_array, $._base_type),
+    _bqtype: ($) => choice($._type_struct, $._type_array, $._type_range, $._base_type),
+    _type_range: ($) => seq($._keyword_range, "<", $._bqtype, ">"),
     _type_chrono: ($) => choice($._keyword_date, $._keyword_time, $._keyword_datetime, $._keyword_timestamp),
     _type_struct: ($) =>
       seq($._keyword_struct, optional(seq("<", commaSep1(seq(optional($._identifier), $._bqtype)), ">"))),
@@ -1202,9 +1378,9 @@ module.exports = grammar({
     // ends at the first `*` `/` after its opening and does not nest.
     // https://cloud.google.com/bigquery/docs/reference/standard-sql/lexical#comments
     comment: () => {
-      const line = seq(choice("#", "--"), /[^\n]*/),
-        // Any character but `*`, or a run of `*` followed by something other than `*` or `/`.
-        inside = choice(/[^*]/, /\*+[^*/]/);
+      // Any character but `*`, or a run of `*` followed by something other than `*` or `/`.
+      const inside = choice(/[^*]/, /\*+[^*/]/),
+        line = seq(choice("#", "--"), /[^\n]*/);
       return token(choice(line, seq("/*", repeat(inside), /\*+\//)));
     },
 
@@ -1273,7 +1449,10 @@ module.exports = grammar({
           seq(
             field("left", $._expression),
             choice(
-              seq(field("operator", $.like_operator), field("right", alias($.string, $.like_pattern))),
+              seq(
+                field("operator", $.like_operator),
+                field("right", choice(prec.dynamic(1, alias($.string, $.like_pattern)), $._expression)),
+              ),
               seq(field("operator", $.quantitve_like_operator), field("right", $.quantitve_like_patterns)),
             ),
           ),

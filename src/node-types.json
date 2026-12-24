@@ -79,6 +79,11 @@
     }
   },
   {
+    "type": "after_match_clause",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "aggregation_threshold_clause",
     "named": true,
     "fields": {},
@@ -846,6 +851,10 @@
           "named": true
         },
         {
+          "type": "create_row_access_policy_statement",
+          "named": true
+        },
+        {
           "type": "create_schema_statement",
           "named": true
         },
@@ -882,6 +891,10 @@
           "named": true
         },
         {
+          "type": "drop_all_row_access_policies_statement",
+          "named": true
+        },
+        {
           "type": "drop_function_statement",
           "named": true
         },
@@ -891,6 +904,10 @@
         },
         {
           "type": "drop_procedure_statement",
+          "named": true
+        },
+        {
+          "type": "drop_row_access_policy_statement",
           "named": true
         },
         {
@@ -1065,6 +1082,10 @@
           "named": true
         },
         {
+          "type": "create_row_access_policy_statement",
+          "named": true
+        },
+        {
           "type": "create_schema_statement",
           "named": true
         },
@@ -1101,6 +1122,10 @@
           "named": true
         },
         {
+          "type": "drop_all_row_access_policies_statement",
+          "named": true
+        },
+        {
           "type": "drop_function_statement",
           "named": true
         },
@@ -1110,6 +1135,10 @@
         },
         {
           "type": "drop_procedure_statement",
+          "named": true
+        },
+        {
+          "type": "drop_row_access_policy_statement",
           "named": true
         },
         {
@@ -2995,6 +3024,10 @@
           "named": true
         },
         {
+          "type": "keyword_not_aggregate",
+          "named": true
+        },
+        {
           "type": "type",
           "named": true
         }
@@ -3007,7 +3040,7 @@
     "fields": {},
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "create_function_parameter",
@@ -3060,6 +3093,10 @@
         },
         {
           "type": "create_function_return_clause",
+          "named": true
+        },
+        {
+          "type": "keyword_aggregate",
           "named": true
         },
         {
@@ -3220,6 +3257,54 @@
         },
         {
           "type": "option_clause",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "create_row_access_policy_statement",
+    "named": true,
+    "fields": {
+      "policy_name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "table_name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "filter_using_clause",
+          "named": true
+        },
+        {
+          "type": "grant_to_clause",
+          "named": true
+        },
+        {
+          "type": "keyword_if_not_exists",
+          "named": true
+        },
+        {
+          "type": "keyword_replace",
           "named": true
         }
       ]
@@ -3398,7 +3483,7 @@
     "fields": {},
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "create_function_parameter",
@@ -3836,6 +3921,21 @@
     }
   },
   {
+    "type": "define_clause",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "pattern_variable_definition",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "delete_statement",
     "named": true,
     "fields": {
@@ -3884,6 +3984,22 @@
     "type": "distinct",
     "named": true,
     "fields": {}
+  },
+  {
+    "type": "drop_all_row_access_policies_statement",
+    "named": true,
+    "fields": {
+      "table_name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
   },
   {
     "type": "drop_column_action",
@@ -4019,6 +4135,42 @@
     "named": true,
     "fields": {
       "routine_name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "keyword_if_exists",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "drop_row_access_policy_statement",
+    "named": true,
+    "fields": {
+      "policy_name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "table_name": {
         "multiple": false,
         "required": true,
         "types": [
@@ -4315,6 +4467,10 @@
           "named": true
         },
         {
+          "type": "create_row_access_policy_statement",
+          "named": true
+        },
+        {
           "type": "create_schema_statement",
           "named": true
         },
@@ -4351,6 +4507,10 @@
           "named": true
         },
         {
+          "type": "drop_all_row_access_policies_statement",
+          "named": true
+        },
+        {
           "type": "drop_function_statement",
           "named": true
         },
@@ -4360,6 +4520,10 @@
         },
         {
           "type": "drop_procedure_statement",
+          "named": true
+        },
+        {
+          "type": "drop_row_access_policy_statement",
           "named": true
         },
         {
@@ -4570,6 +4734,10 @@
           "named": true
         },
         {
+          "type": "create_row_access_policy_statement",
+          "named": true
+        },
+        {
           "type": "create_schema_statement",
           "named": true
         },
@@ -4606,6 +4774,10 @@
           "named": true
         },
         {
+          "type": "drop_all_row_access_policies_statement",
+          "named": true
+        },
+        {
           "type": "drop_function_statement",
           "named": true
         },
@@ -4615,6 +4787,10 @@
         },
         {
           "type": "drop_procedure_statement",
+          "named": true
+        },
+        {
+          "type": "drop_row_access_policy_statement",
           "named": true
         },
         {
@@ -5030,6 +5206,117 @@
     }
   },
   {
+    "type": "filter_using_clause",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "FALSE",
+          "named": true
+        },
+        {
+          "type": "NULL",
+          "named": true
+        },
+        {
+          "type": "TRUE",
+          "named": true
+        },
+        {
+          "type": "argument_reference",
+          "named": true
+        },
+        {
+          "type": "array",
+          "named": true
+        },
+        {
+          "type": "between_operator",
+          "named": true
+        },
+        {
+          "type": "binary_expression",
+          "named": true
+        },
+        {
+          "type": "casewhen_expression",
+          "named": true
+        },
+        {
+          "type": "cast_expression",
+          "named": true
+        },
+        {
+          "type": "element_access",
+          "named": true
+        },
+        {
+          "type": "field_access",
+          "named": true
+        },
+        {
+          "type": "function_call",
+          "named": true
+        },
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "interval",
+          "named": true
+        },
+        {
+          "type": "json",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        },
+        {
+          "type": "query_parameter",
+          "named": true
+        },
+        {
+          "type": "range",
+          "named": true
+        },
+        {
+          "type": "select_subexpression",
+          "named": true
+        },
+        {
+          "type": "string",
+          "named": true
+        },
+        {
+          "type": "struct",
+          "named": true
+        },
+        {
+          "type": "system_variable",
+          "named": true
+        },
+        {
+          "type": "time",
+          "named": true
+        },
+        {
+          "type": "unary_expression",
+          "named": true
+        },
+        {
+          "type": "unnest_clause",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "for_in_statement",
     "named": true,
     "fields": {},
@@ -5106,6 +5393,10 @@
           "named": true
         },
         {
+          "type": "create_row_access_policy_statement",
+          "named": true
+        },
+        {
           "type": "create_schema_statement",
           "named": true
         },
@@ -5142,6 +5433,10 @@
           "named": true
         },
         {
+          "type": "drop_all_row_access_policies_statement",
+          "named": true
+        },
+        {
           "type": "drop_function_statement",
           "named": true
         },
@@ -5151,6 +5446,10 @@
         },
         {
           "type": "drop_procedure_statement",
+          "named": true
+        },
+        {
+          "type": "drop_row_access_policy_statement",
           "named": true
         },
         {
@@ -5709,6 +6008,117 @@
         },
         {
           "type": "privilege_user",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "grant_to_clause",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "FALSE",
+          "named": true
+        },
+        {
+          "type": "NULL",
+          "named": true
+        },
+        {
+          "type": "TRUE",
+          "named": true
+        },
+        {
+          "type": "argument_reference",
+          "named": true
+        },
+        {
+          "type": "array",
+          "named": true
+        },
+        {
+          "type": "between_operator",
+          "named": true
+        },
+        {
+          "type": "binary_expression",
+          "named": true
+        },
+        {
+          "type": "casewhen_expression",
+          "named": true
+        },
+        {
+          "type": "cast_expression",
+          "named": true
+        },
+        {
+          "type": "element_access",
+          "named": true
+        },
+        {
+          "type": "field_access",
+          "named": true
+        },
+        {
+          "type": "function_call",
+          "named": true
+        },
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "interval",
+          "named": true
+        },
+        {
+          "type": "json",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        },
+        {
+          "type": "query_parameter",
+          "named": true
+        },
+        {
+          "type": "range",
+          "named": true
+        },
+        {
+          "type": "select_subexpression",
+          "named": true
+        },
+        {
+          "type": "string",
+          "named": true
+        },
+        {
+          "type": "struct",
+          "named": true
+        },
+        {
+          "type": "system_variable",
+          "named": true
+        },
+        {
+          "type": "time",
+          "named": true
+        },
+        {
+          "type": "unary_expression",
+          "named": true
+        },
+        {
+          "type": "unnest_clause",
           "named": true
         }
       ]
@@ -6306,6 +6716,10 @@
           "named": true
         },
         {
+          "type": "create_row_access_policy_statement",
+          "named": true
+        },
+        {
           "type": "create_schema_statement",
           "named": true
         },
@@ -6342,6 +6756,10 @@
           "named": true
         },
         {
+          "type": "drop_all_row_access_policies_statement",
+          "named": true
+        },
+        {
           "type": "drop_function_statement",
           "named": true
         },
@@ -6351,6 +6769,10 @@
         },
         {
           "type": "drop_procedure_statement",
+          "named": true
+        },
+        {
+          "type": "drop_row_access_policy_statement",
           "named": true
         },
         {
@@ -6886,6 +7308,11 @@
     }
   },
   {
+    "type": "keyword_aggregate",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "keyword_current_row",
     "named": true,
     "fields": {}
@@ -6897,6 +7324,11 @@
   },
   {
     "type": "keyword_if_not_exists",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "keyword_not_aggregate",
     "named": true,
     "fields": {}
   },
@@ -7102,6 +7534,10 @@
           "named": true
         },
         {
+          "type": "create_row_access_policy_statement",
+          "named": true
+        },
+        {
           "type": "create_schema_statement",
           "named": true
         },
@@ -7138,6 +7574,10 @@
           "named": true
         },
         {
+          "type": "drop_all_row_access_policies_statement",
+          "named": true
+        },
+        {
           "type": "drop_function_statement",
           "named": true
         },
@@ -7147,6 +7587,10 @@
         },
         {
           "type": "drop_procedure_statement",
+          "named": true
+        },
+        {
+          "type": "drop_row_access_policy_statement",
           "named": true
         },
         {
@@ -7239,6 +7683,21 @@
         },
         {
           "type": "while_statement",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "measures_clause",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "select_list",
           "named": true
         }
       ]
@@ -8052,6 +8511,791 @@
     }
   },
   {
+    "type": "pattern_clause",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "row_pattern",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pattern_variable_definition",
+    "named": true,
+    "fields": {
+      "condition": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": "(",
+            "named": false
+          },
+          {
+            "type": ")",
+            "named": false
+          },
+          {
+            "type": "FALSE",
+            "named": true
+          },
+          {
+            "type": "NULL",
+            "named": true
+          },
+          {
+            "type": "TRUE",
+            "named": true
+          },
+          {
+            "type": "argument_reference",
+            "named": true
+          },
+          {
+            "type": "array",
+            "named": true
+          },
+          {
+            "type": "between_operator",
+            "named": true
+          },
+          {
+            "type": "binary_expression",
+            "named": true
+          },
+          {
+            "type": "casewhen_expression",
+            "named": true
+          },
+          {
+            "type": "cast_expression",
+            "named": true
+          },
+          {
+            "type": "element_access",
+            "named": true
+          },
+          {
+            "type": "field_access",
+            "named": true
+          },
+          {
+            "type": "function_call",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "interval",
+            "named": true
+          },
+          {
+            "type": "json",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "query_parameter",
+            "named": true
+          },
+          {
+            "type": "range",
+            "named": true
+          },
+          {
+            "type": "select_subexpression",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "struct",
+            "named": true
+          },
+          {
+            "type": "system_variable",
+            "named": true
+          },
+          {
+            "type": "time",
+            "named": true
+          },
+          {
+            "type": "unary_expression",
+            "named": true
+          },
+          {
+            "type": "unnest_clause",
+            "named": true
+          }
+        ]
+      },
+      "variable_name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "pipe_aggregate",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "keyword_aggregate",
+          "named": true
+        },
+        {
+          "type": "pipe_aggregate_item",
+          "named": true
+        },
+        {
+          "type": "pipe_group_by_clause",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_aggregate_item",
+    "named": true,
+    "fields": {
+      "nulls_preference": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "NULLS_FIRST",
+            "named": false
+          },
+          {
+            "type": "NULLS_LAST",
+            "named": false
+          }
+        ]
+      },
+      "order": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "ASC",
+            "named": false
+          },
+          {
+            "type": "DESC",
+            "named": false
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "FALSE",
+          "named": true
+        },
+        {
+          "type": "NULL",
+          "named": true
+        },
+        {
+          "type": "TRUE",
+          "named": true
+        },
+        {
+          "type": "argument_reference",
+          "named": true
+        },
+        {
+          "type": "array",
+          "named": true
+        },
+        {
+          "type": "as_alias",
+          "named": true
+        },
+        {
+          "type": "between_operator",
+          "named": true
+        },
+        {
+          "type": "binary_expression",
+          "named": true
+        },
+        {
+          "type": "casewhen_expression",
+          "named": true
+        },
+        {
+          "type": "cast_expression",
+          "named": true
+        },
+        {
+          "type": "cube",
+          "named": true
+        },
+        {
+          "type": "element_access",
+          "named": true
+        },
+        {
+          "type": "field_access",
+          "named": true
+        },
+        {
+          "type": "function_call",
+          "named": true
+        },
+        {
+          "type": "grouping_sets",
+          "named": true
+        },
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "interval",
+          "named": true
+        },
+        {
+          "type": "json",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        },
+        {
+          "type": "query_parameter",
+          "named": true
+        },
+        {
+          "type": "range",
+          "named": true
+        },
+        {
+          "type": "rollup",
+          "named": true
+        },
+        {
+          "type": "select_subexpression",
+          "named": true
+        },
+        {
+          "type": "string",
+          "named": true
+        },
+        {
+          "type": "struct",
+          "named": true
+        },
+        {
+          "type": "system_variable",
+          "named": true
+        },
+        {
+          "type": "time",
+          "named": true
+        },
+        {
+          "type": "unary_expression",
+          "named": true
+        },
+        {
+          "type": "unnest_clause",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_as",
+    "named": true,
+    "fields": {
+      "alias_name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "pipe_call",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "as_alias",
+          "named": true
+        },
+        {
+          "type": "function_call",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_distinct",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "pipe_drop",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "identifier",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_extend",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "select_list",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_group_by_clause",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "pipe_aggregate_item",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_join",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "from_item",
+          "named": true
+        },
+        {
+          "type": "join_condition",
+          "named": true
+        },
+        {
+          "type": "join_type",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_limit",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "limit_clause",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_match_recognize",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "after_match_clause",
+          "named": true
+        },
+        {
+          "type": "as_alias",
+          "named": true
+        },
+        {
+          "type": "define_clause",
+          "named": true
+        },
+        {
+          "type": "measures_clause",
+          "named": true
+        },
+        {
+          "type": "option_clause",
+          "named": true
+        },
+        {
+          "type": "order_by_clause",
+          "named": true
+        },
+        {
+          "type": "pattern_clause",
+          "named": true
+        },
+        {
+          "type": "window_partition_clause",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_operator",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "pipe_aggregate",
+          "named": true
+        },
+        {
+          "type": "pipe_as",
+          "named": true
+        },
+        {
+          "type": "pipe_call",
+          "named": true
+        },
+        {
+          "type": "pipe_distinct",
+          "named": true
+        },
+        {
+          "type": "pipe_drop",
+          "named": true
+        },
+        {
+          "type": "pipe_extend",
+          "named": true
+        },
+        {
+          "type": "pipe_join",
+          "named": true
+        },
+        {
+          "type": "pipe_limit",
+          "named": true
+        },
+        {
+          "type": "pipe_match_recognize",
+          "named": true
+        },
+        {
+          "type": "pipe_order_by",
+          "named": true
+        },
+        {
+          "type": "pipe_pivot",
+          "named": true
+        },
+        {
+          "type": "pipe_rename",
+          "named": true
+        },
+        {
+          "type": "pipe_select",
+          "named": true
+        },
+        {
+          "type": "pipe_set",
+          "named": true
+        },
+        {
+          "type": "pipe_set_operation",
+          "named": true
+        },
+        {
+          "type": "pipe_tablesample",
+          "named": true
+        },
+        {
+          "type": "pipe_unpivot",
+          "named": true
+        },
+        {
+          "type": "pipe_where",
+          "named": true
+        },
+        {
+          "type": "pipe_window",
+          "named": true
+        },
+        {
+          "type": "pipe_with",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_order_by",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "order_by_clause",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_pivot",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "pivot_operator",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_rename",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "rename_item",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_select",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "select_list",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_set",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "update_item",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_set_operation",
+    "named": true,
+    "fields": {
+      "operator": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": "EXCEPT_ALL",
+            "named": false
+          },
+          {
+            "type": "EXCEPT_DISTINCT",
+            "named": false
+          },
+          {
+            "type": "INTERSECT_ALL",
+            "named": false
+          },
+          {
+            "type": "INTERSECT_DISTINCT",
+            "named": false
+          },
+          {
+            "type": "UNION_ALL",
+            "named": false
+          },
+          {
+            "type": "UNION_DISTINCT",
+            "named": false
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "join_type",
+          "named": true
+        },
+        {
+          "type": "select_subexpression",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_tablesample",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "tablesample_operator",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_unpivot",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "unpivot_operator",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_where",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "where_clause",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_window",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "select_list",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pipe_with",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "cte",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "pivot_column",
     "named": true,
     "fields": {},
@@ -8372,6 +9616,10 @@
           "named": true
         },
         {
+          "type": "create_row_access_policy_statement",
+          "named": true
+        },
+        {
           "type": "create_schema_statement",
           "named": true
         },
@@ -8408,6 +9656,10 @@
           "named": true
         },
         {
+          "type": "drop_all_row_access_policies_statement",
+          "named": true
+        },
+        {
           "type": "drop_function_statement",
           "named": true
         },
@@ -8417,6 +9669,10 @@
         },
         {
           "type": "drop_procedure_statement",
+          "named": true
+        },
+        {
+          "type": "drop_row_access_policy_statement",
           "named": true
         },
         {
@@ -8673,11 +9929,19 @@
           "named": true
         },
         {
+          "type": "from_clause",
+          "named": true
+        },
+        {
           "type": "limit_clause",
           "named": true
         },
         {
           "type": "order_by_clause",
+          "named": true
+        },
+        {
+          "type": "pipe_operator",
           "named": true
         },
         {
@@ -8940,6 +10204,32 @@
     }
   },
   {
+    "type": "rename_item",
+    "named": true,
+    "fields": {
+      "column_name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "new_column_name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "repeat_statement",
     "named": true,
     "fields": {},
@@ -9016,6 +10306,10 @@
           "named": true
         },
         {
+          "type": "create_row_access_policy_statement",
+          "named": true
+        },
+        {
           "type": "create_schema_statement",
           "named": true
         },
@@ -9052,6 +10346,10 @@
           "named": true
         },
         {
+          "type": "drop_all_row_access_policies_statement",
+          "named": true
+        },
+        {
           "type": "drop_function_statement",
           "named": true
         },
@@ -9061,6 +10359,10 @@
         },
         {
           "type": "drop_procedure_statement",
+          "named": true
+        },
+        {
+          "type": "drop_row_access_policy_statement",
           "named": true
         },
         {
@@ -9220,6 +10522,29 @@
         },
         {
           "type": "rollup",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "row_pattern",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "pattern_quantifier",
+          "named": true
+        },
+        {
+          "type": "row_pattern",
           "named": true
         }
       ]
@@ -10122,6 +11447,10 @@
           "named": true
         },
         {
+          "type": "create_row_access_policy_statement",
+          "named": true
+        },
+        {
           "type": "create_schema_statement",
           "named": true
         },
@@ -10158,6 +11487,10 @@
           "named": true
         },
         {
+          "type": "drop_all_row_access_policies_statement",
+          "named": true
+        },
+        {
           "type": "drop_function_statement",
           "named": true
         },
@@ -10167,6 +11500,10 @@
         },
         {
           "type": "drop_procedure_statement",
+          "named": true
+        },
+        {
+          "type": "drop_row_access_policy_statement",
           "named": true
         },
         {
@@ -11935,6 +13272,10 @@
           "named": true
         },
         {
+          "type": "create_row_access_policy_statement",
+          "named": true
+        },
+        {
           "type": "create_schema_statement",
           "named": true
         },
@@ -11971,6 +13312,10 @@
           "named": true
         },
         {
+          "type": "drop_all_row_access_policies_statement",
+          "named": true
+        },
+        {
           "type": "drop_function_statement",
           "named": true
         },
@@ -11980,6 +13325,10 @@
         },
         {
           "type": "drop_procedure_statement",
+          "named": true
+        },
+        {
+          "type": "drop_row_access_policy_statement",
           "named": true
         },
         {
@@ -12422,11 +13771,23 @@
     "named": false
   },
   {
+    "type": "AFTER_MATCH_SKIP",
+    "named": false
+  },
+  {
+    "type": "AGGREGATE",
+    "named": false
+  },
+  {
     "type": "ALL",
     "named": false
   },
   {
     "type": "ALL_PRIVILEGES",
+    "named": false
+  },
+  {
+    "type": "ALL_ROW_ACCESS_POLICIES_ON",
     "named": false
   },
   {
@@ -12439,6 +13800,10 @@
   },
   {
     "type": "ANY",
+    "named": false
+  },
+  {
+    "type": "ANY_TYPE",
     "named": false
   },
   {
@@ -12475,6 +13840,14 @@
   },
   {
     "type": "BREAK",
+    "named": false
+  },
+  {
+    "type": "BY",
+    "named": false
+  },
+  {
+    "type": "BY_NAME",
     "named": false
   },
   {
@@ -12523,6 +13896,10 @@
   },
   {
     "type": "COPY",
+    "named": false
+  },
+  {
+    "type": "CORRESPONDING",
     "named": false
   },
   {
@@ -12575,6 +13952,10 @@
   },
   {
     "type": "DEFAULT_COLLATE",
+    "named": false
+  },
+  {
+    "type": "DEFINE",
     "named": false
   },
   {
@@ -12662,6 +14043,10 @@
     "named": false
   },
   {
+    "type": "EXCEPT_ALL",
+    "named": false
+  },
+  {
     "type": "EXCEPT_DISTINCT",
     "named": false
   },
@@ -12682,6 +14067,10 @@
     "named": false
   },
   {
+    "type": "EXTEND",
+    "named": false
+  },
+  {
     "type": "EXTERNAL_TABLE",
     "named": false
   },
@@ -12691,6 +14080,10 @@
   },
   {
     "type": "FILES",
+    "named": false
+  },
+  {
+    "type": "FILTER_USING",
     "named": false
   },
   {
@@ -12734,7 +14127,15 @@
     "named": false
   },
   {
+    "type": "GRANT_TO",
+    "named": false
+  },
+  {
     "type": "GROUPING_SETS",
+    "named": false
+  },
+  {
+    "type": "GROUP_AND_ORDER_BY",
     "named": false
   },
   {
@@ -12783,6 +14184,10 @@
   },
   {
     "type": "INSERT",
+    "named": false
+  },
+  {
+    "type": "INTERSECT_ALL",
     "named": false
   },
   {
@@ -12842,11 +14247,19 @@
     "named": false
   },
   {
+    "type": "MATCH_RECOGNIZE",
+    "named": false
+  },
+  {
     "type": "MATERIALIZED_VIEW",
     "named": false
   },
   {
     "type": "MAX",
+    "named": false
+  },
+  {
+    "type": "MEASURES",
     "named": false
   },
   {
@@ -12867,6 +14280,10 @@
   },
   {
     "type": "NOT",
+    "named": false
+  },
+  {
+    "type": "NOT_AGGREGATE",
     "named": false
   },
   {
@@ -12943,6 +14360,14 @@
   },
   {
     "type": "PARTITION_COLUMNS",
+    "named": false
+  },
+  {
+    "type": "PAST_LAST_ROW",
+    "named": false
+  },
+  {
+    "type": "PATTERN",
     "named": false
   },
   {
@@ -13042,6 +14467,10 @@
     "named": false
   },
   {
+    "type": "ROW_ACCESS_POLICY",
+    "named": false
+  },
+  {
     "type": "SAFE_CAST",
     "named": false
   },
@@ -13119,6 +14548,10 @@
   },
   {
     "type": "TO",
+    "named": false
+  },
+  {
+    "type": "TO_NEXT_ROW",
     "named": false
   },
   {
@@ -13279,6 +14712,10 @@
     "named": false
   },
   {
+    "type": "pattern_quantifier",
+    "named": true
+  },
+  {
     "type": "privilege_role",
     "named": true
   },
@@ -13300,6 +14737,10 @@
   },
   {
     "type": "|",
+    "named": false
+  },
+  {
+    "type": "|>",
     "named": false
   },
   {

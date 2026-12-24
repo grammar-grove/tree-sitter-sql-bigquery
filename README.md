@@ -17,6 +17,14 @@ This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg
 pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
 `metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
 
+## Known limitations
+
+These leave `ERROR` nodes:
+
+- Unquoted project names with dashes (`FROM my-project.dataset.table`); quoted names parse.
+- A column named `json` used as a bare argument (`TRIM(json)`).
+- Column name lists of views (`CREATE VIEW v (a, b) AS ...`).
+
 ## Develop
 
 Install [mise](https://mise.jdx.dev) and a C compiler, then:

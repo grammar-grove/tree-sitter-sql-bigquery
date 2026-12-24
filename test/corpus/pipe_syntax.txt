@@ -1,0 +1,561 @@
+================================================================================
+PIPE: FROM query without a SELECT
+================================================================================
+FROM depot.shipments;
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (from_clause
+        (from_item
+          (identifier))))))
+
+================================================================================
+PIPE: where, select and limit
+================================================================================
+FROM depot.shipments
+|> WHERE weight > 0
+|> SELECT id, weight AS w,
+|> LIMIT 10 OFFSET 2;
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (from_clause
+        (from_item
+          (identifier)))
+      (pipe_operator
+        (pipe_where
+          (where_clause
+            (binary_expression
+              (identifier)
+              (number)))))
+      (pipe_operator
+        (pipe_select
+          (select_list
+            (select_expression
+              (identifier))
+            (select_expression
+              (identifier)
+              (as_alias
+                (identifier))))))
+      (pipe_operator
+        (pipe_limit
+          (limit_clause))))))
+
+================================================================================
+PIPE: column operators after a standard query
+================================================================================
+SELECT * FROM t
+|> EXTEND a + 1 AS b, c
+|> SET b = 2, c = 'x'
+|> DROP a, c
+|> RENAME b AS d, e f
+|> AS u
+|> DISTINCT
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_all
+            (asterisk_expression)))
+        (from_clause
+          (from_item
+            (identifier))))
+      (pipe_operator
+        (pipe_extend
+          (select_list
+            (select_expression
+              (binary_expression
+                (identifier)
+                (number))
+              (as_alias
+                (identifier)))
+            (select_expression
+              (identifier)))))
+      (pipe_operator
+        (pipe_set
+          (update_item
+            (identifier)
+            (number))
+          (update_item
+            (identifier)
+            (string))))
+      (pipe_operator
+        (pipe_drop
+          (identifier)
+          (identifier)))
+      (pipe_operator
+        (pipe_rename
+          (rename_item
+            (identifier)
+            (identifier))
+          (rename_item
+            (identifier)
+            (identifier))))
+      (pipe_operator
+        (pipe_as
+          (identifier)))
+      (pipe_operator
+        (pipe_distinct)))))
+
+================================================================================
+PIPE: aggregate and order, mixed case
+================================================================================
+from t
+|> aggregate count(*) as n, sum(x) total desc group by region, day as d asc
+|> Order By n DESC, d
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (from_clause
+        (from_item
+          (identifier)))
+      (pipe_operator
+        (pipe_aggregate
+          (keyword_aggregate)
+          (pipe_aggregate_item
+            (function_call
+              (identifier)
+              (asterisk_expression))
+            (as_alias
+              (identifier)))
+          (pipe_aggregate_item
+            (function_call
+              (identifier)
+              (argument
+                (identifier)))
+            (as_alias
+              (identifier)))
+          (pipe_group_by_clause
+            (pipe_aggregate_item
+              (identifier))
+            (pipe_aggregate_item
+              (identifier)
+              (as_alias
+                (identifier))))))
+      (pipe_operator
+        (pipe_order_by
+          (order_by_clause
+            (order_by_clause_body
+              (identifier)
+              (identifier))))))))
+
+================================================================================
+PIPE: aggregate without grouping or without aggregates
+================================================================================
+FROM t
+|> AGGREGATE GROUP BY a
+|> AGGREGATE COUNT(*)
+|> AGGREGATE SUM(x) GROUP AND ORDER BY ROLLUP (y, z)
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (from_clause
+        (from_item
+          (identifier)))
+      (pipe_operator
+        (pipe_aggregate
+          (keyword_aggregate)
+          (pipe_group_by_clause
+            (pipe_aggregate_item
+              (identifier)))))
+      (pipe_operator
+        (pipe_aggregate
+          (keyword_aggregate)
+          (pipe_aggregate_item
+            (function_call
+              (identifier)
+              (asterisk_expression)))))
+      (pipe_operator
+        (pipe_aggregate
+          (keyword_aggregate)
+          (pipe_aggregate_item
+            (function_call
+              (identifier)
+              (argument
+                (identifier))))
+          (pipe_group_by_clause
+            (pipe_aggregate_item
+              (rollup
+                (grouping_item
+                  (identifier))
+                (grouping_item
+                  (identifier))))))))))
+
+================================================================================
+PIPE: joins and set operations
+================================================================================
+FROM a
+|> JOIN b USING (id)
+|> LEFT OUTER JOIN c AS z ON a.id = z.id
+|> CROSS JOIN UNNEST(tags) AS tag
+|> UNION ALL (SELECT 1), (FROM d)
+|> INTERSECT DISTINCT BY NAME (SELECT 2)
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (from_clause
+        (from_item
+          (identifier)))
+      (pipe_operator
+        (pipe_join
+          (from_item
+            (identifier))
+          (join_condition
+            (identifier))))
+      (pipe_operator
+        (pipe_join
+          (join_type)
+          (from_item
+            (identifier)
+            (as_alias
+              (identifier)))
+          (join_condition
+            (binary_expression
+              (identifier)
+              (identifier)))))
+      (pipe_operator
+        (pipe_join
+          (from_item
+            (unnest_clause
+              (unnest_operator
+                (identifier))
+              (as_alias
+                (identifier))))))
+      (pipe_operator
+        (pipe_set_operation
+          (select_subexpression
+            (query_expr
+              (select
+                (select_list
+                  (select_expression
+                    (number))))))
+          (select_subexpression
+            (query_expr
+              (from_clause
+                (from_item
+                  (identifier)))))))
+      (pipe_operator
+        (pipe_set_operation
+          (select_subexpression
+            (query_expr
+              (select
+                (select_list
+                  (select_expression
+                    (number)))))))))))
+
+================================================================================
+PIPE: set operation column matching modes
+================================================================================
+FROM t
+|> LEFT OUTER UNION ALL BY NAME ON (a, b) (SELECT 1)
+|> UNION DISTINCT CORRESPONDING BY (a) (SELECT 2)
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (from_clause
+        (from_item
+          (identifier)))
+      (pipe_operator
+        (pipe_set_operation
+          (join_type)
+          (identifier)
+          (identifier)
+          (select_subexpression
+            (query_expr
+              (select
+                (select_list
+                  (select_expression
+                    (number))))))))
+      (pipe_operator
+        (pipe_set_operation
+          (identifier)
+          (select_subexpression
+            (query_expr
+              (select
+                (select_list
+                  (select_expression
+                    (number)))))))))))
+
+================================================================================
+PIPE: call, window, tablesample and with
+================================================================================
+FROM t
+|> CALL lab.tvf(1, 'x') AS r
+|> WINDOW SUM(x) OVER (ORDER BY y) AS running
+|> TABLESAMPLE SYSTEM (10 PERCENT)
+|> WITH k AS (SELECT 1), m AS (FROM k)
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (from_clause
+        (from_item
+          (identifier)))
+      (pipe_operator
+        (pipe_call
+          (function_call
+            (identifier)
+            (argument
+              (number))
+            (argument
+              (string)))
+          (as_alias
+            (identifier))))
+      (pipe_operator
+        (pipe_window
+          (select_list
+            (select_expression
+              (function_call
+                (identifier)
+                (argument
+                  (identifier))
+                (analytics_clause
+                  (over_clause
+                    (window_specification
+                      (order_by_clause
+                        (order_by_clause_body
+                          (identifier)))))))
+              (as_alias
+                (identifier))))))
+      (pipe_operator
+        (pipe_tablesample
+          (tablesample_operator)))
+      (pipe_operator
+        (pipe_with
+          (cte
+            (identifier)
+            (query_expr
+              (select
+                (select_list
+                  (select_expression
+                    (number))))))
+          (cte
+            (identifier)
+            (query_expr
+              (from_clause
+                (from_item
+                  (identifier))))))))))
+
+================================================================================
+PIPE: pivot and unpivot
+================================================================================
+FROM t
+|> PIVOT (SUM(n) FOR q IN ('a', 'b'))
+|> UNPIVOT (v FOR k IN (a, b)) AS w
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (from_clause
+        (from_item
+          (identifier)))
+      (pipe_operator
+        (pipe_pivot
+          (pivot_operator
+            (pivot_value
+              (function_call
+                (identifier)
+                (argument
+                  (identifier))))
+            (input_column)
+            (pivot_column
+              (string))
+            (pivot_column
+              (string)))))
+      (pipe_operator
+        (pipe_unpivot
+          (unpivot_operator
+            (single_column_unpivot
+              (unpivot_value)
+              (name_column)
+              (unpivot_column
+                (identifier))
+              (unpivot_column
+                (identifier)))
+            (as_alias
+              (identifier))))))))
+
+================================================================================
+PIPE: match_recognize
+================================================================================
+FROM ticks
+|> MATCH_RECOGNIZE (
+  PARTITION BY sym
+  ORDER BY day
+  MEASURES FIRST(day) AS start_day
+  AFTER MATCH SKIP PAST LAST ROW
+  PATTERN (up down+ (flat | gap){2,3}?)
+  DEFINE up AS v > 1, down AS v < 0, flat AS v = 0, gap AS v IS NULL
+)
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (from_clause
+        (from_item
+          (identifier)))
+      (pipe_operator
+        (pipe_match_recognize
+          (window_partition_clause
+            (partition_expression
+              (identifier)))
+          (order_by_clause
+            (order_by_clause_body
+              (identifier)))
+          (measures_clause
+            (select_list
+              (select_expression
+                (function_call
+                  (identifier)
+                  (argument
+                    (identifier)))
+                (as_alias
+                  (identifier)))))
+          (after_match_clause)
+          (pattern_clause
+            (row_pattern
+              (identifier)
+              (identifier)
+              (pattern_quantifier)
+              (row_pattern
+                (identifier)
+                (identifier))
+              (pattern_quantifier)))
+          (define_clause
+            (pattern_variable_definition
+              (identifier)
+              (binary_expression
+                (identifier)
+                (number)))
+            (pattern_variable_definition
+              (identifier)
+              (binary_expression
+                (identifier)
+                (number)))
+            (pattern_variable_definition
+              (identifier)
+              (binary_expression
+                (identifier)
+                (number)))
+            (pattern_variable_definition
+              (identifier)
+              (unary_expression
+                (identifier)
+                (NULL)))))))))
+
+================================================================================
+PIPE: in CTE bodies and subqueries
+================================================================================
+WITH c AS (FROM t |> WHERE x)
+SELECT * FROM c WHERE y IN (FROM c |> SELECT y)
+|> SELECT AS STRUCT *
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (cte_clause
+        (cte
+          (identifier)
+          (query_expr
+            (from_clause
+              (from_item
+                (identifier)))
+            (pipe_operator
+              (pipe_where
+                (where_clause
+                  (identifier)))))))
+      (select
+        (select_list
+          (select_all
+            (asterisk_expression)))
+        (from_clause
+          (from_item
+            (identifier)))
+        (where_clause
+          (binary_expression
+            (identifier)
+            (select_subexpression
+              (query_expr
+                (from_clause
+                  (from_item
+                    (identifier)))
+                (pipe_operator
+                  (pipe_select
+                    (select_list
+                      (select_expression
+                        (identifier))))))))))
+      (pipe_operator
+        (pipe_select
+          (select_list
+            (select_all
+              (asterisk_expression))))))))
+
+================================================================================
+PIPE: after a set operation the operators apply to the whole query
+================================================================================
+SELECT 1 UNION ALL SELECT 2
+|> WHERE TRUE;
+SELECT a | b, a |> SELECT a
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (set_operation
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (number)))))
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (number))))))
+      (pipe_operator
+        (pipe_where
+          (where_clause
+            (TRUE))))))
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (binary_expression
+              (identifier)
+              (identifier)))
+          (select_expression
+            (identifier))))
+      (pipe_operator
+        (pipe_select
+          (select_list
+            (select_expression
+              (identifier))))))))
+
+================================================================================
+PIPE: operator without a name
+:error
+================================================================================
+FROM t |> ;
+--------------------------------------------------------------------------------
+
+

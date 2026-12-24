@@ -1,0 +1,98 @@
+================================================================================
+LIKE: a pattern that is not a string literal
+================================================================================
+SELECT a LIKE pattern, b NOT LIKE CONCAT(c, '%'), d LIKE @p, e LIKE 'x%';
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (binary_expression
+              (identifier)
+              (like_operator)
+              (identifier)))
+          (select_expression
+            (binary_expression
+              (identifier)
+              (like_operator)
+              (function_call
+                (identifier)
+                (argument
+                  (identifier))
+                (argument
+                  (string)))))
+          (select_expression
+            (binary_expression
+              (identifier)
+              (like_operator)
+              (query_parameter)))
+          (select_expression
+            (binary_expression
+              (identifier)
+              (like_operator)
+              (like_pattern))))))))
+
+================================================================================
+UNNEST: offset alias without AS
+================================================================================
+SELECT off FROM UNNEST(words) w WITH OFFSET off WHERE off > 0;
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (identifier)))
+        (from_clause
+          (from_item
+            (unnest_clause
+              (unnest_operator
+                (identifier))
+              (as_alias
+                (identifier))
+              (unnest_withoffset))))
+        (where_clause
+          (binary_expression
+            (identifier)
+            (number)))))))
+
+================================================================================
+TYPES: RANGE element type
+================================================================================
+CREATE FUNCTION lab.clip(period RANGE<DATE>) RETURNS RANGE<DATE> AS (period);
+--------------------------------------------------------------------------------
+
+(source_file
+  (create_function_statement
+    (identifier)
+    (create_function_parameters
+      (create_function_parameter
+        (identifier)
+        (type)))
+    (create_function_return_clause
+      (type))
+    (create_function_body
+      (identifier))))
+
+================================================================================
+LITERALS: hexadecimal integers
+================================================================================
+SELECT 0xff, x & 0X0F;
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (number))
+          (select_expression
+            (binary_expression
+              (identifier)
+              (number))))))))

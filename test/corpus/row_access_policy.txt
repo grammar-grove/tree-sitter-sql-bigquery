@@ -1,0 +1,57 @@
+================================================================================
+ROW ACCESS POLICY: subquery filter
+================================================================================
+CREATE OR REPLACE ROW ACCESS POLICY only_mine
+ON lab.orders
+GRANT TO ('domain:acme.test', 'user:ada@acme.test')
+FILTER USING (region IN (
+  SELECT region FROM lab.owners WHERE owner = SESSION_USER()));
+--------------------------------------------------------------------------------
+
+(source_file
+  (create_row_access_policy_statement
+    (keyword_replace)
+    (identifier)
+    (identifier)
+    (grant_to_clause
+      (string)
+      (string))
+    (filter_using_clause
+      (binary_expression
+        (identifier)
+        (select_subexpression
+          (query_expr
+            (select
+              (select_list
+                (select_expression
+                  (identifier)))
+              (from_clause
+                (from_item
+                  (identifier)))
+              (where_clause
+                (binary_expression
+                  (identifier)
+                  (function_call
+                    (identifier)))))))))))
+
+================================================================================
+ROW ACCESS POLICY: without grantees, and drop
+================================================================================
+CREATE ROW ACCESS POLICY IF NOT EXISTS p ON t FILTER USING (TRUE);
+DROP ROW ACCESS POLICY IF EXISTS p ON t;
+DROP ALL ROW ACCESS POLICIES ON t;
+--------------------------------------------------------------------------------
+
+(source_file
+  (create_row_access_policy_statement
+    (keyword_if_not_exists)
+    (identifier)
+    (identifier)
+    (filter_using_clause
+      (TRUE)))
+  (drop_row_access_policy_statement
+    (keyword_if_exists)
+    (identifier)
+    (identifier))
+  (drop_all_row_access_policies_statement
+    (identifier)))
