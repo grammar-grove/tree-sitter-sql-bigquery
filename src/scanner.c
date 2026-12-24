@@ -1,9 +1,8 @@
-#include "tree_sitter/array.h"
+#include "tree_sitter/alloc.h"
 #include "tree_sitter/parser.h"
-#include <assert.h>
+
 #include <stdint.h>
-#include <stdio.h>
-#include <string.h>
+#include <wctype.h>
 
 enum TokenType {
     STRING_START,
@@ -11,248 +10,130 @@ enum TokenType {
     STRING_END,
 };
 
-typedef enum {
-    SingleQuote = 1 << 0,
-    DoubleQuote = 1 << 1,
-    BackQuote = 1 << 2,
-    Raw = 1 << 3,
-    Triple = 1 << 5,
-    Bytes = 1 << 6,
-} Flags;
+enum {
+    SINGLE_QUOTE = 1 << 0,
+    DOUBLE_QUOTE = 1 << 1,
+    TRIPLE = 1 << 2,
+};
 
+// GoogleSQL string literals do not nest, so the open delimiter is the whole state. ~keep
 typedef struct {
-    char flags;
-} Delimiter;
-
-static inline Delimiter new_delimiter() { return (Delimiter){0}; }
-
-static inline bool is_triple(Delimiter *delimiter) {
-    return delimiter->flags & Triple;
-}
-
-static inline int32_t end_character(Delimiter *delimiter) {
-    if (delimiter->flags & SingleQuote)
-        return '\'';
-    if (delimiter->flags & DoubleQuote)
-        return '"';
-    return 0;
-}
-
-static inline void set_raw(Delimiter *delimiter) { delimiter->flags |= Raw; }
-
-static inline void set_triple(Delimiter *delimiter) {
-    delimiter->flags |= Triple;
-}
-
-static inline void set_bytes(Delimiter *delimiter) {
-    delimiter->flags |= Bytes;
-}
-
-static inline void set_end_character(Delimiter *delimiter, int32_t character) {
-    switch (character) {
-    case '\'':
-        delimiter->flags |= SingleQuote;
-        break;
-    case '"':
-        delimiter->flags |= DoubleQuote;
-        break;
-    default:
-        assert(false);
-    }
-}
-
-typedef struct {
-    Array(Delimiter) delimiters;
+    uint8_t delimiter;
 } Scanner;
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
 
-static inline void skip(TSLexer *lexer) { lexer->advance(lexer, true); }
+static bool finish(Scanner *scanner, TSLexer *lexer) {
+    scanner->delimiter = 0;
+    lexer->result_symbol = STRING_END;
+    return true;
+}
 
-bool tree_sitter_sql_bigquery_external_scanner_scan(void *payload,
-                                                    TSLexer *lexer,
-                                                    const bool *valid_symbols) {
-    Scanner *scanner = (Scanner *)payload;
+// Returns one token of an open string: a run of content, or the closing delimiter. ~keep
+static bool scan_in_string(Scanner *scanner, TSLexer *lexer) {
+    int32_t quote = (scanner->delimiter & SINGLE_QUOTE) ? '\'' : '"';
+    bool triple = scanner->delimiter & TRIPLE;
+    bool has_content = false;
 
-    if (valid_symbols[STRING_CONTENT] && scanner->delimiters.size > 0) {
-        Delimiter *delimiter = array_back(&scanner->delimiters);
-        int32_t end_char = end_character(delimiter);
-        bool has_content = false;
-
-        while (lexer->lookahead) {
-
-            if (lexer->lookahead == end_char) {
-                if (is_triple(delimiter)) {
-                    lexer->mark_end(lexer);
-                    advance(lexer);
-                    if (lexer->lookahead == end_char) {
-                        advance(lexer);
-                        if (lexer->lookahead == end_char) {
-                            if (has_content) {
-                                lexer->result_symbol = STRING_CONTENT;
-                            } else {
-                                advance(lexer);
-                                lexer->mark_end(lexer);
-                                array_pop(&scanner->delimiters);
-                                lexer->result_symbol = STRING_END;
-                            }
-                            return true;
-                        } else {
-                            lexer->mark_end(lexer);
-                            lexer->result_symbol = STRING_CONTENT;
-                            return true;
-                        }
-                    } else {
-                        lexer->mark_end(lexer);
-                        lexer->result_symbol = STRING_CONTENT;
-                        return true;
-                    }
-                } else {
-                    if (has_content) {
-                        lexer->result_symbol = STRING_CONTENT;
-                    } else {
-                        advance(lexer);
-                        array_pop(&scanner->delimiters);
-                        lexer->result_symbol = STRING_END;
-                    }
-                    lexer->mark_end(lexer);
+    lexer->result_symbol = STRING_CONTENT;
+    while (!lexer->eof(lexer)) {
+        if (lexer->lookahead == quote) {
+            lexer->mark_end(lexer);
+            advance(lexer);
+            if (!triple) {
+                if (has_content) {
                     return true;
                 }
-            } else if (lexer->lookahead == '\n' && has_content &&
-                       !is_triple(delimiter)) {
-                return false;
+                lexer->mark_end(lexer);
+                return finish(scanner, lexer);
             }
-            advance(lexer);
-            has_content = true;
-        }
-    }
-
-    lexer->mark_end(lexer);
-
-    bool found_end_of_line = false;
-    while (true) {
-        if (lexer->lookahead == '\n') {
-            found_end_of_line = true;
-            skip(lexer);
-        } else if (lexer->lookahead == ' ') {
-            skip(lexer);
-        } else if (lexer->lookahead == '\r') {
-            skip(lexer);
-        } else if (lexer->lookahead == '\t') {
-            skip(lexer);
-        } else if (lexer->lookahead == '#') {
-            while (lexer->lookahead && lexer->lookahead != '\n') {
-                skip(lexer);
-            }
-            skip(lexer);
-        } else if (lexer->lookahead == '\\') {
-            skip(lexer);
-            if (lexer->lookahead == '\r') {
-                skip(lexer);
-            }
-            if (lexer->lookahead == '\n' || lexer->eof(lexer)) {
-                skip(lexer);
-            } else {
-                return false;
-            }
-        } else if (lexer->eof(lexer)) {
-            found_end_of_line = true;
-            break;
-        } else {
-            break;
-        }
-    }
-
-    if (valid_symbols[STRING_START]) {
-        Delimiter delimiter = new_delimiter();
-
-        bool has_flags = false;
-        while (lexer->lookahead) {
-
-            if (lexer->lookahead == 'r' || lexer->lookahead == 'R') {
-                set_raw(&delimiter);
-            } else if (lexer->lookahead == 'b' || lexer->lookahead == 'B') {
-                set_bytes(&delimiter);
-            } else {
-                break;
-            }
-            has_flags = true;
-            advance(lexer);
-        }
-
-        if (lexer->lookahead == '\'') {
-            set_end_character(&delimiter, '\'');
-            advance(lexer);
-            lexer->mark_end(lexer);
-            if (lexer->lookahead == '\'') {
+            if (lexer->lookahead == quote) {
                 advance(lexer);
-                if (lexer->lookahead == '\'') {
+                if (lexer->lookahead == quote) {
+                    if (has_content) {
+                        return true;
+                    }
                     advance(lexer);
                     lexer->mark_end(lexer);
-                    set_triple(&delimiter);
+                    return finish(scanner, lexer);
                 }
             }
-        } else if (lexer->lookahead == '"') {
-            set_end_character(&delimiter, '"');
-            advance(lexer);
+            // One or two quotes inside a triple-quoted string are content. ~keep
             lexer->mark_end(lexer);
-            if (lexer->lookahead == '"') {
-                advance(lexer);
-                if (lexer->lookahead == '"') {
-                    advance(lexer);
-                    lexer->mark_end(lexer);
-                    set_triple(&delimiter);
-                }
-            }
-        }
-
-        if (end_character(&delimiter)) {
-            array_push(&scanner->delimiters, delimiter);
-            lexer->result_symbol = STRING_START;
             return true;
         }
-        if (has_flags) {
+        if (lexer->lookahead == '\\') {
+            // A backslash keeps the next character from closing the string, raw strings included. ~keep
+            advance(lexer);
+            if (triple && lexer->lookahead == '\r') {
+                advance(lexer);
+            }
+        }
+        if (lexer->eof(lexer) || (!triple && (lexer->lookahead == '\n' || lexer->lookahead == '\r'))) {
             return false;
         }
+        advance(lexer);
+        has_content = true;
     }
-
     return false;
 }
 
-unsigned tree_sitter_sql_bigquery_external_scanner_serialize(void *payload,
-                                                             char *buffer) {
-    Scanner *scanner = (Scanner *)payload;
-
-    size_t size = 0;
-
-    size_t delimiter_count = scanner->delimiters.size;
-    if (delimiter_count > UINT8_MAX) {
-        delimiter_count = UINT8_MAX;
+static bool scan_string_start(Scanner *scanner, TSLexer *lexer) {
+    // Comments are left to the grammar, so that they stay in the tree. ~keep
+    while (iswspace(lexer->lookahead) || lexer->lookahead == 0xFEFF) {
+        lexer->advance(lexer, true);
     }
-    buffer[size++] = (char)delimiter_count;
 
-    if (delimiter_count > 0) {
-        memcpy(&buffer[size], scanner->delimiters.contents, delimiter_count);
+    for (unsigned prefix = 0; prefix < 2; prefix++) {
+        int32_t c = lexer->lookahead;
+        if (c != 'r' && c != 'R' && c != 'b' && c != 'B') {
+            break;
+        }
+        advance(lexer);
     }
-    size += delimiter_count;
 
-    return size;
+    int32_t quote = lexer->lookahead;
+    if (quote != '\'' && quote != '"') {
+        return false;
+    }
+    uint8_t delimiter = quote == '\'' ? SINGLE_QUOTE : DOUBLE_QUOTE;
+    advance(lexer);
+    lexer->mark_end(lexer);
+    if (lexer->lookahead == quote) {
+        advance(lexer);
+        if (lexer->lookahead == quote) {
+            advance(lexer);
+            lexer->mark_end(lexer);
+            delimiter |= TRIPLE;
+        }
+    }
+
+    scanner->delimiter = delimiter;
+    lexer->result_symbol = STRING_START;
+    return true;
 }
 
-void tree_sitter_sql_bigquery_external_scanner_deserialize(void *payload,
-                                                           const char *buffer,
-                                                           unsigned length) {
+bool tree_sitter_sql_bigquery_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     Scanner *scanner = (Scanner *)payload;
-    array_clear(&scanner->delimiters);
-    if(length == 0) return;
 
-    size_t size = 0;
-    size_t delimiter_count = (uint8_t)buffer[size++];
-    if (delimiter_count > 0) {
-        array_reserve(&scanner->delimiters, delimiter_count);
-        scanner->delimiters.size = delimiter_count;
-        memcpy(scanner->delimiters.contents, &buffer[size], delimiter_count);
+    if (scanner->delimiter != 0 && (valid_symbols[STRING_CONTENT] || valid_symbols[STRING_END])) {
+        return scan_in_string(scanner, lexer);
     }
+    if (valid_symbols[STRING_START]) {
+        return scan_string_start(scanner, lexer);
+    }
+    return false;
+}
+
+unsigned tree_sitter_sql_bigquery_external_scanner_serialize(void *payload, char *buffer) {
+    Scanner *scanner = (Scanner *)payload;
+    buffer[0] = (char)scanner->delimiter;
+    return 1;
+}
+
+void tree_sitter_sql_bigquery_external_scanner_deserialize(void *payload, const char *buffer, unsigned length) {
+    Scanner *scanner = (Scanner *)payload;
+    scanner->delimiter = length > 0 ? (uint8_t)buffer[0] : 0;
 }
 
 void *tree_sitter_sql_bigquery_external_scanner_create() {
@@ -260,8 +141,4 @@ void *tree_sitter_sql_bigquery_external_scanner_create() {
     return scanner;
 }
 
-void tree_sitter_sql_bigquery_external_scanner_destroy(void *payload) {
-    Scanner *scanner = (Scanner *)payload;
-    array_delete(&scanner->delimiters);
-    ts_free(scanner);
-}
+void tree_sitter_sql_bigquery_external_scanner_destroy(void *payload) { ts_free(payload); }

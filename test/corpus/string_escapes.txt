@@ -1,0 +1,54 @@
+================================================================================
+STRINGS: escaped quotes do not end a string
+================================================================================
+SELECT 'it\'s', "a \" b", r'\'x', rb"\\", '''q\'''', 1;
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (string))
+          (select_expression
+            (string))
+          (select_expression
+            (string))
+          (select_expression
+            (string))
+          (select_expression
+            (string))
+          (select_expression
+            (number)))))))
+
+================================================================================
+STRINGS: comments before a string stay in the tree
+================================================================================
+SELECT # first
+  'a',
+  -- second
+  "b";
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (comment)
+        (select_list
+          (select_expression
+            (string))
+          (comment)
+          (select_expression
+            (string)))))))
+
+================================================================================
+STRINGS: a newline right after a single quote does not open a string
+:error
+================================================================================
+SELECT '
+a';
+--------------------------------------------------------------------------------
+
+
