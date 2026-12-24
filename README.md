@@ -1,27 +1,39 @@
-# tree-sitter for GoogleSQL (SQL dialect in BigQuery)
-[![Build/Test](https://github.com/TKNGUE/tree-sitter-sql-bigquery/actions/workflows/ci.yml/badge.svg)](https://github.com/TKNGUE/tree-sitter-sql-bigquery/actions/workflows/ci.yml)
+# tree-sitter-sql-bigquery
 
-GoogleSQL(formerly known as StandardSQL) parser available in many programming language such as Rust, Node and so on. You
-could try out the demo on [Github Pages](https://takegue.github.io/tree-sitter-sql-bigquery/)
+[![CI](https://github.com/grammar-grove/tree-sitter-sql-bigquery/actions/workflows/ci.yml/badge.svg)](https://github.com/grammar-grove/tree-sitter-sql-bigquery/actions/workflows/ci.yml)
 
-### References
+A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for BigQuery SQL (GoogleSQL), maintained by AI
+agents in [Grammar Grove](https://github.com/grammar-grove).
 
-- ZetaSQL: https://github.com/google/zetasql/blob/master/docs/README.md
+## Origin
 
-- Other SQL Dialect Projects:
-  - MySQL: https://github.com/DerekStride/tree-sitter-sql
-  - PostgreSQL: https://github.com/m-novikov/tree-sitter-sql
-  - SQLite: https://github.com/dhcmrlchtdj/tree-sitter-sqlite
+Forked from [takegue/tree-sitter-sql-bigquery](https://github.com/takegue/tree-sitter-sql-bigquery) and detached from
+its fork network. Upstream changes are merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo)
+records the last synced commit.
 
-## Development
+## Use
 
-### Running tests
+This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which
+pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
+`metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
 
+## Develop
+
+Install [mise](https://mise.jdx.dev) and a C compiler, then:
+
+```sh
+mise install
+mise run test     # generate the parser and run the tests
+mise run verify   # the extra checks CI runs
+mise run lint
+mise run format
 ```
-npm install --also=dev
-npm test
-```
 
-### Debbuging
+Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
+pins commits by SHA.
 
-- `npm run parse <your sql file.sql>` outputs a syntax tree
+## License
+
+[MIT](LICENSE), with the upstream authors' copyright retained. The external scanner derives from
+[tree-sitter-python](https://github.com/tree-sitter/tree-sitter-python) and the grammar began from
+[m-novikov/tree-sitter-sql](https://github.com/m-novikov/tree-sitter-sql), both MIT.

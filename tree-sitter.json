@@ -1,0 +1,28 @@
+{
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/config.schema.json",
+  "grammars": [
+    {
+      "name": "sql_bigquery",
+      "camelcase": "SqlBigquery",
+      "scope": "source.sql.bigquery",
+      "path": ".",
+      "file-types": ["bq", "bqsql"],
+      "highlights": "queries/highlights.scm",
+      "injection-regex": "^(bigquery|bq|sql_bigquery|googlesql)$"
+    }
+  ],
+  "metadata": {
+    "version": "0.9.0",
+    "license": "MIT",
+    "description": "BigQuery (GoogleSQL) grammar for tree-sitter",
+    "authors": [
+      {
+        "name": "takegue",
+        "email": "takegue@gmail.com"
+      }
+    ],
+    "links": {
+      "repository": "https://github.com/grammar-grove/tree-sitter-sql-bigquery"
+    }
+  }
+}
