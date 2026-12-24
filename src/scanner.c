@@ -65,17 +65,19 @@ static bool scan_in_string(Scanner *scanner, TSLexer *lexer) {
         if (lexer->lookahead == '\\') {
             // A backslash keeps the next character from closing the string, raw strings included. ~keep
             advance(lexer);
+            has_content = true;
             if (triple && lexer->lookahead == '\r') {
                 advance(lexer);
             }
         }
         if (lexer->eof(lexer) || (!triple && (lexer->lookahead == '\n' || lexer->lookahead == '\r'))) {
-            return false;
+            break;
         }
         advance(lexer);
         has_content = true;
     }
-    return false;
+    // An unterminated string is one token: rescanning it from each position is quadratic. ~keep
+    return has_content;
 }
 
 static bool scan_string_start(Scanner *scanner, TSLexer *lexer) {
