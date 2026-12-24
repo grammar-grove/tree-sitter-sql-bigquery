@@ -22,7 +22,7 @@ SELECT * FROM `test1.hogehoge_*` LIMIT 1000
 SELECT statement with bigquery public dataset
 ================================================================================
 
-SELECT * FROM `bigquery-public-data.austin_311.311_service_requests` LIMIT 1000
+SELECT * FROM `bigquery-public-data.city_ops.tickets` LIMIT 1000
 
 --------------------------------------------------------------------------------
 
@@ -63,7 +63,7 @@ SELECT * FROM `bigquery.some_tvf`() LIMIT 1000
 SELECT statement with REPLACE
 ================================================================================
 
-SELECT * REPLACE (quantity * 2 as quantity2)
+SELECT * REPLACE (units * 2 as units_x2)
 FROM orders;
 
 --------------------------------------------------------------------------------
@@ -588,13 +588,13 @@ SELECT statement with group by: GROUPING SETS - 1
 
 -- GROUP BY with GROUPING SETS
 WITH
-  items AS (
-    SELECT 'hoge' AS product_type, 'fuga' AS product_name, 3 AS product_count UNION ALL
+  parts AS (
+    SELECT 'hoge' AS kind, 'fuga' AS label, 3 AS qty UNION ALL
     SELECT 'piyo', 'fugi', 6
   )
-SELECT product_type, product_name, SUM(product_count) AS product_sum
-FROM items
-GROUP BY GROUPING SETS (product_type, product_name)
+SELECT kind, label, SUM(qty) AS qty_total
+FROM parts
+GROUP BY GROUPING SETS (kind, label)
 
 --------------------------------------------------------------------------------
 
@@ -659,13 +659,13 @@ SELECT statement with group by: GROUPING SETS - 2
 ================================================================================
 
 WITH
-  items AS (
-    SELECT 'hoge' AS product_type, 'fuga' AS product_name, 3 AS product_count UNION ALL
+  parts AS (
+    SELECT 'hoge' AS kind, 'fuga' AS label, 3 AS qty UNION ALL
     SELECT 'piyo', 'fugi', 6
   )
-SELECT product_type, product_name, SUM(product_count) AS product_sum
-FROM items
-GROUP BY GROUPING SETS (product_type, ())
+SELECT kind, label, SUM(qty) AS qty_total
+FROM parts
+GROUP BY GROUPING SETS (kind, ())
 
 --------------------------------------------------------------------------------
 
@@ -729,13 +729,13 @@ SELECT statement with group by: ROLLUP
 
 -- GROUP BY with ROLLUP
 WITH
-  items AS (
-    SELECT 'hoge' AS product_type, 'fuga' AS product_name, 3 AS product_count UNION ALL
+  parts AS (
+    SELECT 'hoge' AS kind, 'fuga' AS label, 3 AS qty UNION ALL
     SELECT 'piyo', 'fugi', 6
   )
-SELECT product_type, product_name, SUM(product_count) AS product_sum
-FROM items
-GROUP BY ROLLUP (product_type, product_name)
+SELECT kind, label, SUM(qty) AS qty_total
+FROM parts
+GROUP BY ROLLUP (kind, label)
 
 --------------------------------------------------------------------------------
 
@@ -801,13 +801,13 @@ SELECT statement with group by: CUBE
 
 -- GROUP BY with CUBE
 WITH
-  items AS (
-    SELECT 'shirt' AS product_type, 't-shirt' AS product_name, 3 AS product_count UNION ALL
+  parts AS (
+    SELECT 'shirt' AS kind, 't-shirt' AS label, 3 AS qty UNION ALL
     SELECT 'pants', 'jeans', 6
   )
-SELECT product_type, product_name, SUM(product_count) AS product_sum
-FROM items
-GROUP BY CUBE (product_type, product_name)
+SELECT kind, label, SUM(qty) AS qty_total
+FROM parts
+GROUP BY CUBE (kind, label)
 
 --------------------------------------------------------------------------------
 
@@ -995,10 +995,10 @@ WHERE id < (
 SELECT asterisk expressions
 ================================================================================
 
-SELECT * FROM Customers;
-SELECT a.* FROM Customers;
-SELECT COUNT(*) FROM Customers;
-SELECT COUNT(a.*) FROM Customers;
+SELECT * FROM Members;
+SELECT a.* FROM Members;
+SELECT COUNT(*) FROM Members;
+SELECT COUNT(a.*) FROM Members;
 
 --------------------------------------------------------------------------------
 
@@ -1141,7 +1141,7 @@ select * from unnest(field_path) as hoge with offset;
 TABLESAMPLE operator
 ================================================================================
 
-SELECT * FROM dataset.my_table TABLESAMPLE SYSTEM (10 PERCENT)
+SELECT * FROM dataset.event_log TABLESAMPLE SYSTEM (10 PERCENT)
 
 --------------------------------------------------------------------------------
 
@@ -1161,12 +1161,12 @@ SELECT * FROM dataset.my_table TABLESAMPLE SYSTEM (10 PERCENT)
 SELECT: pivot operator
 ================================================================================
 
-SELECT * FROM Produce
-PIVOT(SUM(sales) FOR quarter IN ('Q1', 'Q2', 'Q3', 'Q4'));
+SELECT * FROM Harvest
+PIVOT(SUM(tons) FOR period IN ('p1', 'p2', 'p3', 'p4'));
 
 SELECT * FROM
-(SELECT product, sales, quarter FROM Produce)
-PIVOT(SUM(sales) total_sales, COUNT(*) num_records FOR quarter IN ('Q1' as Q1, 'Q2'))
+(SELECT sku, tons, period FROM Harvest)
+PIVOT(SUM(tons) total_tons, COUNT(*) row_total FOR period IN ('p1' as p1, 'p2'))
 
 --------------------------------------------------------------------------------
 
@@ -1242,14 +1242,14 @@ PIVOT(SUM(sales) total_sales, COUNT(*) num_records FOR quarter IN ('Q1' as Q1, '
 SELECT: unpivot operator
 ================================================================================
 
-SELECT * FROM Produce
-UNPIVOT(sales FOR quarter IN (Q1, Q2, Q3, Q4));
+SELECT * FROM Harvest
+UNPIVOT(tons FOR period IN (p1, p2, p3, p4));
 
-SELECT * FROM Produce
+SELECT * FROM Harvest
 UNPIVOT(
-  (first_half_sales, second_half_sales)
-  FOR semesters
-  IN ((Q1, Q2) AS 'semester_1', (Q3, Q4) AS 'semester_2'))
+  (early_tons, late_tons)
+  FOR halves
+  IN ((p1, p2) AS 'early', (p3, p4) AS 'late'))
 
 --------------------------------------------------------------------------------
 
@@ -1387,22 +1387,15 @@ ORDER BY 1 ASC
 ================================================================================
 SELECT: AGGREGATION_THRESHOLD clause
 ================================================================================
-
--- Example in Public Reference:
--- https://cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax#dp_clause
 SELECT WITH AGGREGATION_THRESHOLD
-  OPTIONS(threshold=3, privacy_unit_column=last_name)
-  test_id,
-  COUNT(DISTINCT last_name) AS student_count,
-  AVG(test_score) AS avg_test_score
-FROM ExamTable
-GROUP BY test_id;
-
+  OPTIONS(threshold=25, privacy_unit_column=rider_id)
+  route_name,
+  COUNT(DISTINCT rider_id) AS riders
+FROM transit.boardings
+GROUP BY route_name;
 --------------------------------------------------------------------------------
 
 (source_file
-  (comment)
-  (comment)
   (query_statement
     (query_expr
       (select
@@ -1423,13 +1416,6 @@ GROUP BY test_id;
               (argument
                 (identifier)))
             (as_alias
-              (identifier)))
-          (select_expression
-            (function_call
-              (identifier)
-              (argument
-                (identifier)))
-            (as_alias
               (identifier))))
         (from_clause
           (from_item
@@ -1441,22 +1427,16 @@ GROUP BY test_id;
 ================================================================================
 SELECT: DIFFERENTIAL_PRIVACY syntax
 ================================================================================
-
--- Example in Public Reference:
--- https://cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax#dp_clause
 SELECT
   WITH DIFFERENTIAL_PRIVACY
-    OPTIONS(epsilon=1e20, delta=.01, max_groups_contributed=2, privacy_unit_column=id)
-    item,
-    AVG(quantity, contribution_bounds_per_group => (0,100)) average_quantity
-FROM professors
-GROUP BY item;
-
+    OPTIONS(epsilon=2.5, delta=1e-7, max_groups_contributed=3, privacy_unit_column=meter_id)
+    district,
+    SUM(kwh, contribution_bounds_per_group => (0, 40)) AS total_kwh
+FROM grid.meter_readings
+GROUP BY district;
 --------------------------------------------------------------------------------
 
 (source_file
-  (comment)
-  (comment)
   (query_statement
     (query_expr
       (select

@@ -2,13 +2,13 @@
 ANALYTIC FUNCTIOIN:
 ================================================================================
 
-SELECT book, LAST_VALUE(item) OVER (ORDER BY year) FROM Library;
-SELECT ROW_NUMBER() OVER (PARTITION BY author ORDER BY ts) as seq FROM Library;
-SELECT book, LAST_VALUE(item)
+SELECT title, LAST_VALUE(entry) OVER (ORDER BY year) FROM Shelves;
+SELECT ROW_NUMBER() OVER (PARTITION BY writer ORDER BY ts) as seq FROM Shelves;
+SELECT title, LAST_VALUE(entry)
   OVER (
     ORDER BY year
     RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
-FROM Library;
+FROM Shelves;
 
 --------------------------------------------------------------------------------
 
@@ -85,15 +85,15 @@ FROM Library;
 ANALYTIC FUNCTIOIN: With WINDOW clause
 ================================================================================
 
-SELECT item, purchases, category, LAST_VALUE(item)
+SELECT entry, orders_count, grp, LAST_VALUE(entry)
   OVER (
-      item_window
+      recent_w
       ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING
-      ) AS most_popular
-  FROM Produce
-  WINDOW item_window AS (
-      PARTITION BY category1, category2
-      ORDER BY purchases)
+      ) AS nearest
+  FROM Harvest
+  WINDOW recent_w AS (
+      PARTITION BY region, season
+      ORDER BY orders_count)
 
 --------------------------------------------------------------------------------
 

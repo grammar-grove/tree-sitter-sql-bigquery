@@ -29,7 +29,7 @@ DECLARE x INT64;
 DECLARE d DATE DEFAULT CURRENT_DATE();
 DECLARE x, y, z INT64 DEFAULT 0;
 DECLARE x, y, z ARRAY<STRING>;
-DECLARE item DEFAULT (SELECT item FROM schema1.products LIMIT 1);
+DECLARE entry DEFAULT (SELECT entry FROM util.catalog LIMIT 1);
 
 --------------------------------------------------------------------------------
 
@@ -144,8 +144,8 @@ EXECUTE IMMEDIATE (select "SELECT @a * (@b + 2)")
 PROCEDURAL LANGUAGE: CALL Statement
 ================================================================================
 
-call myproc(1, 2, 3);
-call myproc(1, 2, kw => 3);
+call audit(1, 2, 3);
+call audit(1, 2, kw => 3);
 
 --------------------------------------------------------------------------------
 
@@ -212,16 +212,16 @@ SELECT x;
 PROCEDURAL LANGUAGE: BEGIN...END statement
 ================================================================================
 
-CREATE OR REPLACE PROCEDURE schema1.proc1() BEGIN
+CREATE OR REPLACE PROCEDURE util.boom() BEGIN
   SELECT 1/0;
 END;
 
-CREATE OR REPLACE PROCEDURE schema1.proc2() BEGIN
-  CALL schema1.proc1();
+CREATE OR REPLACE PROCEDURE util.wrapper() BEGIN
+  CALL util.boom();
 END;
 
 BEGIN
-  CALL schema1.proc2();
+  CALL util.wrapper();
 EXCEPTION WHEN ERROR THEN
   SELECT
     @@error.message,
@@ -231,7 +231,7 @@ EXCEPTION WHEN ERROR THEN
 END;
 
 BEGIN
-  CALL schema2.proc2();
+  CALL jobs.wrapper();
 EXCEPTION WHEN ERROR THEN
 END;
 
@@ -282,10 +282,10 @@ END;
 PROCEDURAL LANGUAGE: CALL statement
 ================================================================================
 
-DECLARE retCode INT64;
--- Procedure parameters: (IN account_id STRING, OUT retCode INT64)
-CALL mySchema.UpdateSomeTables('someAccountId', retCode);
-SELECT retCode;
+DECLARE status_code INT64;
+-- Procedure parameters: (IN member_id STRING, OUT status_code INT64)
+CALL ops.RefreshTotals('acct-7', status_code);
+SELECT status_code;
 
 --------------------------------------------------------------------------------
 
@@ -311,16 +311,16 @@ SELECT retCode;
 PROCEDURAL LANGUAGE: IF statement
 ================================================================================
 
-DECLARE target_product_id INT64 DEFAULT 103;
-IF EXISTS(SELECT 1 FROM schema.products
-           WHERE product_id = target_product_id) THEN
-  SELECT CONCAT('found product ', CAST(target_product_id AS STRING));
-  ELSEIF EXISTS(SELECT 1 FROM schema.more_products
-           WHERE product_id = target_product_id) THEN
-  SELECT CONCAT('found product from more_products table',
-  CAST(target_product_id AS STRING));
+DECLARE wanted_id INT64 DEFAULT 103;
+IF EXISTS(SELECT 1 FROM schema.catalog
+           WHERE sku_id = wanted_id) THEN
+  SELECT CONCAT('found ', CAST(wanted_id AS STRING));
+  ELSEIF EXISTS(SELECT 1 FROM schema.archive
+           WHERE sku_id = wanted_id) THEN
+  SELECT CONCAT('found in archive',
+  CAST(wanted_id AS STRING));
 ELSE
-  SELECT CONCAT('did not find product ', CAST(target_product_id AS STRING));
+  SELECT CONCAT('missing ', CAST(wanted_id AS STRING));
 END IF;
 
 --------------------------------------------------------------------------------
@@ -499,11 +499,11 @@ PROCEDURAL LANGUAGE: FOR-IN statement
 ================================================================================
 
 FOR record IN
-  (SELECT word, word_count
-   FROM `bigquery-public-data.samples.shakespeare`
+  (SELECT station, readings_n
+   FROM `bigquery-public-data.samples.tides`
    LIMIT 5)
 DO
-  SELECT record.word, record.word_count;
+  SELECT record.station, record.readings_n;
 END FOR;
 
 --------------------------------------------------------------------------------
@@ -538,15 +538,15 @@ PROCEDURAL LANGUAGE: ASSERT statement
 
 ASSERT (
   (select 1) > 5
-) AS 'Table must contain more than 5 rows.';
+) AS 'expected a value above five';
 
 ASSERT
   EXISTS(
     SELECT X
-    FROM UNNEST([7877, 7879, 7883, 7901, 7907]) AS X
+    FROM UNNEST([11, 13, 17, 19, 23]) AS X
     WHERE X = 7919
   )
-AS 'Column X must contain the value 7919';
+AS '7919 is missing';
 
 --------------------------------------------------------------------------------
 

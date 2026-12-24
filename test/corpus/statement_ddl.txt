@@ -2,8 +2,8 @@
 DDL: SCHEMA with options
 ================================================================================
 
-CREATE SCHEMA mydataset OPTIONS();
-CREATE SCHEMA mydataset
+CREATE SCHEMA lab OPTIONS();
+CREATE SCHEMA lab
 OPTIONS(
   location="hoge",
   labels=[("label1","value1"),("label2","value2")]
@@ -35,7 +35,7 @@ OPTIONS(
 DDL: SCHEMA IF NOT EXISTS
 ================================================================================
 
-CREATE SCHEMA IF NOT EXISTS mydataset
+CREATE SCHEMA IF NOT EXISTS lab
 
 --------------------------------------------------------------------------------
 
@@ -48,10 +48,10 @@ CREATE SCHEMA IF NOT EXISTS mydataset
 DDL: CREATE TABLE
 ================================================================================
 
-CREATE TABLE my_table (col1 INT64);
-CREATE OR REPLACE TABLE my_table (col1 INT64);
-CREATE TABLE IF NOT EXISTS my_table (col1 INT64);
-CREATE TEMPORARY TABLE IF NOT EXISTS my_table (col1 INT64);
+CREATE TABLE event_log (col1 INT64);
+CREATE OR REPLACE TABLE event_log (col1 INT64);
+CREATE TABLE IF NOT EXISTS event_log (col1 INT64);
+CREATE TEMPORARY TABLE IF NOT EXISTS event_log (col1 INT64);
 
 --------------------------------------------------------------------------------
 
@@ -89,13 +89,13 @@ CREATE TEMPORARY TABLE IF NOT EXISTS my_table (col1 INT64);
 DDL: CREATE TABLE CLONE
 ================================================================================
 
-CREATE TABLE `myproject.mydataset.mytable`
-CLONE `myproject.mydataset.mytablesnapshot`
+CREATE TABLE `acme-prj.lab.readings`
+CLONE `acme-prj.lab.readings_snap`
 OPTIONS(
   expiration_timestamp=TIMESTAMP_ADD(CURRENT_TIMESTAMP(), INTERVAL 365 DAY),
-  friendly_name="my_table",
-  description="A table that expires in 1 year",
-  labels=[("org_unit", "development")]
+  friendly_name="event_log",
+  description="A table that is kept for a year",
+  labels=[("team", "research")]
 )
 
 --------------------------------------------------------------------------------
@@ -134,8 +134,8 @@ OPTIONS(
 DDL: CREATE SNAPSHOT TABLE
 ================================================================================
 
-CREATE SNAPSHOT TABLE IF NOT EXISTS `sandbox.sample_table-2022-09-06T21_45_13`
-CLONE `sandbox.sample_table`
+CREATE SNAPSHOT TABLE IF NOT EXISTS `scratch.samples-2022-09-06T21_45_13`
+CLONE `scratch.samples`
 FOR SYSTEM_TIME AS OF timestamp '2022-01-01'
 OPTIONS(
   expiration_timestamp=TIMESTAMP "2022-10-06T12:45:28.168Z"
@@ -162,24 +162,24 @@ OPTIONS(
 DDL: CREATE TABLE with table options
 ================================================================================
 
-CREATE TABLE my_table (timestamp TIMESTAMP)
+CREATE TABLE event_log (timestamp TIMESTAMP)
 PARTITION BY DATE(timestamp);
 
-CREATE TABLE my_table (timestamp TIMESTAMP)
+CREATE TABLE event_log (timestamp TIMESTAMP)
 PARTITION BY date;
 
-CREATE TABLE my_table (col1 INT, col2 INT)
+CREATE TABLE event_log (col1 INT, col2 INT)
 CLUSTER BY col1, col2;
 
-CREATE TABLE my_table (col1 INT)
+CREATE TABLE event_log (col1 INT)
 OPTIONS(description="text description");
 
-CREATE TABLE IF NOT EXISTS `hoge.my_table`
-COPY `bigquery-public-data.austin_311.311_service_requests`;
+CREATE TABLE IF NOT EXISTS `hoge.event_log`
+COPY `bigquery-public-data.city_ops.tickets`;
 
-CREATE TABLE IF NOT EXISTS `hoge.my_table`
-LIKE `bigquery-public-data.austin_311.311_service_requests`
-AS SELECT * FROM mydataset.myothertable;
+CREATE TABLE IF NOT EXISTS `hoge.event_log`
+LIKE `bigquery-public-data.city_ops.tickets`
+AS SELECT * FROM lab.myothertable;
 
 --------------------------------------------------------------------------------
 
@@ -251,8 +251,8 @@ AS SELECT * FROM mydataset.myothertable;
 DDL: CREATE TABLE with SELECT
 ================================================================================
 
-CREATE TABLE my_table AS SELECT "2022-01-01";
-CREATE TABLE my_table(date DATE) AS SELECT "2022-01-01";
+CREATE TABLE event_log AS SELECT "2022-01-01";
+CREATE TABLE event_log(date DATE) AS SELECT "2022-01-01";
 
 --------------------------------------------------------------------------------
 
@@ -279,23 +279,23 @@ CREATE TABLE my_table(date DATE) AS SELECT "2022-01-01";
               (string))))))))
 
 ================================================================================
-DDL: CREATE TABLE on BigQuery Examples #1
+DDL: CREATE TABLE
 ================================================================================
 
-CREATE TABLE mydataset.newtable
+CREATE TABLE lab.visits
 (
-  x INT64 OPTIONS(description="An optional INTEGER field"),
+  x INT64 OPTIONS(description="row counter"),
   y STRUCT<
-    a ARRAY<STRING> OPTIONS(description="A repeated STRING field"),
+    a ARRAY<STRING> OPTIONS(description="free-form tags"),
     b BOOL
   >
 )
 PARTITION BY _PARTITIONDATE
 OPTIONS(
-  expiration_timestamp=TIMESTAMP "2025-01-01 00:00:00 UTC",
+  expiration_timestamp=TIMESTAMP "2031-06-30 00:00:00 UTC",
   partition_expiration_days=1,
-  description="a table that expires in 2025, with each partition living for 24 hours",
-  labels=[("org_unit", "development")]
+  description="expires mid-2031; partitions last one day",
+  labels=[("team", "research")]
 )
 
 --------------------------------------------------------------------------------
@@ -348,12 +348,12 @@ OPTIONS(
 DDL: CREATE EXTENRAL TABLE
 ================================================================================
 
-CREATE EXTERNAL TABLE dataset.CsvTable OPTIONS (
+CREATE EXTERNAL TABLE dataset.RawCsv OPTIONS (
   format = 'CSV',
   uris = ['gs://bucket/path1.csv', 'gs://bucket/path2.csv']
 );
 
-CREATE EXTERNAL TABLE dataset.AutoHivePartitionedTable
+CREATE EXTERNAL TABLE dataset.AutoPartitioned
 WITH PARTITION COLUMNS
 OPTIONS (
   uris=['gs://bucket/path/*'],
@@ -361,10 +361,10 @@ OPTIONS (
   hive_partition_uri_prefix='gs://bucket/path'
 );
 
-CREATE EXTERNAL TABLE dataset.CustomHivePartitionedTable
+CREATE EXTERNAL TABLE dataset.TypedPartitioned
 WITH PARTITION COLUMNS (
-  field_1 STRING,
-  field_2 INT64
+  day_key STRING,
+  shard INT64
 )
 OPTIONS (
   uris=['gs://bucket/path/*'],
@@ -426,7 +426,7 @@ OPTIONS (
 DDL: CREATE FUNCTION with SQL UDF
 ================================================================================
 
-CREATE FUNCTION mydataset.multiplyInputs(x FLOAT64, y FLOAT64)
+CREATE FUNCTION lab.scale_by(x FLOAT64, y FLOAT64)
 RETURNS FLOAT64
 OPTIONS(language='SQL', library='mylib')
 AS (x * y);
@@ -461,7 +461,7 @@ AS (x * y);
 DDL: CREATE FUNCTION with Javascript UDF
 ================================================================================
 
-CREATE TEMP FUNCTION multiplyInputs(x FLOAT64, y FLOAT64)
+CREATE TEMP FUNCTION scale_by(x FLOAT64, y FLOAT64)
 RETURNS FLOAT64
 LANGUAGE js
 AS r"""
@@ -491,10 +491,10 @@ AS r"""
 DDL: CREATE FUNCTION with REMOTE PATH
 ================================================================================
 
-CREATE FUNCTION mydataset.remoteMultiplyInputs(x FLOAT64, y FLOAT64)
+CREATE FUNCTION lab.scale_remote(x FLOAT64, y FLOAT64)
 RETURNS FLOAT64
-REMOTE WITH CONNECTION us.myconnection
-OPTIONS(endpoint="https://us-central1-myproject.cloudfunctions.net/multiply");
+REMOTE WITH CONNECTION us.lake_conn
+OPTIONS(endpoint="https://region1-acme.cloudfunctions.net/scale");
 
 --------------------------------------------------------------------------------
 
@@ -520,11 +520,11 @@ OPTIONS(endpoint="https://us-central1-myproject.cloudfunctions.net/multiply");
 DDL: TABLE FUNCTION
 ================================================================================
 
-CREATE OR REPLACE TABLE FUNCTION mydataset.names_by_year(y INT64)
+CREATE OR REPLACE TABLE FUNCTION lab.births_in(y INT64)
 RETURNS TABLE<name STRING, year INT64, total INT64>
 AS
   SELECT year, name, SUM(number) AS total
-  FROM `bigquery-public-data.usa_names.usa_1910_current`
+  FROM `bigquery-public-data.civic.births`
   WHERE year = y
   GROUP BY year, name
 
@@ -581,12 +581,12 @@ AS
 DDL: CREATE PROCEDURE
 ================================================================================
 
-CREATE PROCEDURE myProject.myDataset.QueryTable()
+CREATE PROCEDURE acme_prj.lab.ListRows()
 BEGIN
-  SELECT * FROM anotherDataset.myTable;
+  SELECT * FROM other_lab.ledger;
 END;
 
-CREATE PROCEDURE mydataset.AddDelta(INOUT x INT64, delta INT64)
+CREATE PROCEDURE lab.Bump(INOUT x INT64, step INT64)
 BEGIN
 END;
 
@@ -648,7 +648,7 @@ DDL: DROP TABLE/SNAPSHOT/VIEW/MATERIALIZED/VIEW Statements
 DROP TABLE `dataset_name.table`;
 DROP TABLE IF EXISTS `dataset_name.table`;
 DROP VIEW dataset_name.view;
-DROP MATERIALIZED VIEW dataset_name.mview;
+DROP MATERIALIZED VIEW dataset_name.daily_mv;
 
 --------------------------------------------------------------------------------
 
@@ -667,9 +667,9 @@ DROP MATERIALIZED VIEW dataset_name.mview;
 DDL: DROP TABLE FUNCTION Statements
 ================================================================================
 
-DROP TABLE FUNCTION dataset_name.my_routine_name;
-DROP FUNCTION dataset_name.my_routine_name;
-DROP PROCEDURE dataset_name.my_routine_name;
+DROP TABLE FUNCTION dataset_name.old_routine;
+DROP FUNCTION dataset_name.old_routine;
+DROP PROCEDURE dataset_name.old_routine;
 
 --------------------------------------------------------------------------------
 
@@ -682,10 +682,10 @@ DROP PROCEDURE dataset_name.my_routine_name;
     (identifier)))
 
 ================================================================================
-DDL: ALTER SCHEMA on BigQuery Examples #1
+DDL: ALTER SCHEMA
 ================================================================================
 
-ALTER SCHEMA mydataset
+ALTER SCHEMA lab
 SET OPTIONS(
   default_table_expiration_days=3.75
 )
@@ -704,7 +704,7 @@ SET OPTIONS(
 DDL: ALTER SCHEMA ADD REPLICA
 ================================================================================
 
-ALTER SCHEMA cross_region_dataset
+ALTER SCHEMA geo_lab
 ADD REPLICA `EU` OPTIONS(location=`eu`);
 
 --------------------------------------------------------------------------------
@@ -722,7 +722,7 @@ ADD REPLICA `EU` OPTIONS(location=`eu`);
 DDL: ALTER SCHEMA DROP REPLICA
 ================================================================================
 
-ALTER SCHEMA cross_region_dataset
+ALTER SCHEMA geo_lab
 DROP REPLICA `us-east4`
 
 --------------------------------------------------------------------------------
@@ -733,13 +733,13 @@ DROP REPLICA `us-east4`
     (identifier)))
 
 ================================================================================
-DDL: ALTER TABLE on BigQuery Examples #1
+DDL: ALTER TABLE
 ================================================================================
 
-ALTER TABLE mydataset.mytable
+ALTER TABLE lab.readings
 SET OPTIONS (
   expiration_timestamp=TIMESTAMP_ADD(CURRENT_TIMESTAMP(), INTERVAL 7 DAY),
-  description="Table that expires seven days from now"
+  description="kept for one week"
 )
 
 --------------------------------------------------------------------------------
@@ -764,10 +764,10 @@ SET OPTIONS (
         (string)))))
 
 ================================================================================
-DDL: ALTER TABLE COLUMN on BigQuery Examples #1
+DDL: ALTER TABLE COLUMN
 ================================================================================
 
- ALTER TABLE mydataset.mytable
+ ALTER TABLE lab.readings
   ADD COLUMN A STRING,
   ADD COLUMN IF NOT EXISTS B GEOGRAPHY,
   ADD COLUMN C ARRAY<NUMERIC>,
@@ -802,10 +802,10 @@ DDL: ALTER TABLE COLUMN on BigQuery Examples #1
               (string))))))))
 
 ================================================================================
-DDL: ALTER TABLE RENAME TO on BigQuery Examples #1
+DDL: ALTER TABLE RENAME TO
 ================================================================================
 
-ALTER TABLE mydataset.mytable RENAME TO mynewtable
+ALTER TABLE lab.readings RENAME TO readings_v2
 
 --------------------------------------------------------------------------------
 
@@ -815,16 +815,16 @@ ALTER TABLE mydataset.mytable RENAME TO mynewtable
     (identifier)))
 
 ================================================================================
-DDL: ALTER COLUMN SET OPTIONS on BigQuery Examples #1
+DDL: ALTER COLUMN SET OPTIONS
 ================================================================================
 
-ALTER TABLE mydataset.mytable
-ALTER COLUMN price
+ALTER TABLE lab.readings
+ALTER COLUMN cost
 SET OPTIONS (
-  description="Price per unit"
+  description="cost of one unit"
 );
 
-ALTER TABLE `canary.bikeshare_stations_hetero`
+ALTER TABLE `staging.kiosks`
   ALTER COLUMN `name` SET OPTIONS(description="description"),
   ALTER COLUMN IF EXISTS `status` SET OPTIONS(description="description")
 ;
@@ -865,8 +865,8 @@ ALTER TABLE `canary.bikeshare_stations_hetero`
 DDL: ALTER RENAME COLUMN
 ================================================================================
 
-ALTER TABLE canary.bikeshare_stations_blue
-  RENAME COLUMN `station_id` TO `hoge`,
+ALTER TABLE staging.kiosks_old
+  RENAME COLUMN `kiosk_id` TO `hoge`,
   RENAME COLUMN IF EXISTS `name` TO `hog2`
 
 --------------------------------------------------------------------------------
@@ -884,11 +884,11 @@ ALTER TABLE canary.bikeshare_stations_blue
         (identifier)))))
 
 ================================================================================
-DDL: ALTER COLUMN DROP NOT NULL on BigQuery Examples #1
+DDL: ALTER COLUMN DROP NOT NULL
 ================================================================================
 
-ALTER TABLE mydataset.mytable
-ALTER COLUMN mycolumn
+ALTER TABLE lab.readings
+ALTER COLUMN score
 DROP NOT NULL
 
 --------------------------------------------------------------------------------
@@ -902,7 +902,7 @@ DROP NOT NULL
         (drop_notnull)))))
 
 ================================================================================
-DDL: ALTER COLUMN SET DATA TYPE on BigQuery Examples #1
+DDL: ALTER COLUMN SET DATA TYPE
 ================================================================================
 
 ALTER TABLE dataset.table
@@ -926,12 +926,12 @@ SET DATA TYPE NUMERIC(8,2);
 DDL: ALTER COLUMN SET DEFAULT syntax
 ================================================================================
 
-ALTER TABLE mydataset.mytable
-ALTER COLUMN mycolumn1 SET DEFAULT CURRENT_TIME();
+ALTER TABLE lab.readings
+ALTER COLUMN score SET DEFAULT CURRENT_TIME();
 
-ALTER TABLE mydataset.mytable
-ALTER COLUMN IF EXISTS mycolumn1 SET DEFAULT CURRENT_TIME(),
-ALTER COLUMN mycolumn2 SET DEFAULT CURRENT_TIME();
+ALTER TABLE lab.readings
+ALTER COLUMN IF EXISTS score SET DEFAULT CURRENT_TIME(),
+ALTER COLUMN rank SET DEFAULT CURRENT_TIME();
 
 --------------------------------------------------------------------------------
 
@@ -963,12 +963,12 @@ ALTER COLUMN mycolumn2 SET DEFAULT CURRENT_TIME();
 DDL: ALTER COLUMN DROP DEFAULT syntax
 ================================================================================
 
-ALTER TABLE mydataset.mytable
-ALTER COLUMN mycolumn DROP DEFAULT;
+ALTER TABLE lab.readings
+ALTER COLUMN score DROP DEFAULT;
 
-ALTER TABLE mydataset.mytable
-ALTER COLUMN IF EXISTS mycolumn1 DROP DEFAULT,
-ALTER COLUMN mycolumn2 DROP DEFAULT;
+ALTER TABLE lab.readings
+ALTER COLUMN IF EXISTS score DROP DEFAULT,
+ALTER COLUMN rank DROP DEFAULT;
 
 --------------------------------------------------------------------------------
 
@@ -994,21 +994,21 @@ ALTER COLUMN mycolumn2 DROP DEFAULT;
 DDL: PRIMARY KEY syntax
 ================================================================================
 
-CREATE TABLE `mydataset.table` (
+CREATE TABLE `lab.table` (
     `x` INT64,
     `y` INT64,
     `z` INT64,
     PRIMARY KEY (x, y) NOT ENFORCED
 );
 
-CREATE TABLE `mydataset.table` (
+CREATE TABLE `lab.table` (
     `x` INT64 PRIMARY KEY NOT ENFORCED,
     `y` INT64,
     `z` INT64
 );
 
-ALTER TABLE pk_table ADD PRIMARY KEY (x,y) NOT ENFORCED;
-ALTER TABLE myTable DROP PRIMARY KEY;
+ALTER TABLE parents ADD PRIMARY KEY (x,y) NOT ENFORCED;
+ALTER TABLE ledger DROP PRIMARY KEY;
 
 --------------------------------------------------------------------------------
 
@@ -1062,25 +1062,25 @@ ALTER TABLE myTable DROP PRIMARY KEY;
 DDL: CONSTRAINT syntax
 ================================================================================
 
-CREATE TABLE fk_table (
-    `x` INT64 REFERENCES primary_key_table(column_name) NOT ENFORCED,
+CREATE TABLE children (
+    `x` INT64 REFERENCES parents(ref_id) NOT ENFORCED,
     `y` INT64,
     `z` INT64
 );
 
-CREATE TABLE fk_table (
+CREATE TABLE children (
     `x` INT64,
     `y` INT64,
     `z` INT64,
-    CONSTRAINT constraint_name FOREIGN KEY (x, y) REFERENCES primary_key_table(column_name) NOT ENFORCED,
-    FOREIGN KEY (x, y) REFERENCES primary_key_table(column_name) NOT ENFORCED
+    CONSTRAINT parent_fk FOREIGN KEY (x, y) REFERENCES parents(ref_id) NOT ENFORCED,
+    FOREIGN KEY (x, y) REFERENCES parents(ref_id) NOT ENFORCED
 );
 
-ALTER TABLE fk_table
-ADD CONSTRAINT my_fk_name FOREIGN KEY (u, v)
-REFERENCES pk_table(x, y) NOT ENFORCED;
+ALTER TABLE children
+ADD CONSTRAINT child_fk FOREIGN KEY (u, v)
+REFERENCES parents(x, y) NOT ENFORCED;
 
-ALTER TABLE mytable DROP CONSTRAINT myConstraint;
+ALTER TABLE readings DROP CONSTRAINT old_fk;
 
 --------------------------------------------------------------------------------
 
@@ -1160,7 +1160,7 @@ ALTER TABLE mytable DROP CONSTRAINT myConstraint;
 DDL: DEFAULT option
 ================================================================================
 
-CREATE TABLE mydataset.simple_table (
+CREATE TABLE lab.plain (
   a STRING,
   b STRING DEFAULT 'hello');
 
@@ -1183,16 +1183,16 @@ CREATE TABLE mydataset.simple_table (
 DDL: COLLATE options
 ================================================================================
 
-CREATE SCHEMA `collate_table`
+CREATE SCHEMA `folded`
 DEFAULT COLLATE 'und:ci'
 ;
 
-CREATE TABLE `collate_table`
+CREATE TABLE `folded`
 DEFAULT COLLATE 'und:ci'
 ;
 
-CREATE TABLE `collate_table` (
-  case_insensitive_column STRING COLLATE 'und:ci'
+CREATE TABLE `folded` (
+  folded_name STRING COLLATE 'und:ci'
 );
 
 --------------------------------------------------------------------------------

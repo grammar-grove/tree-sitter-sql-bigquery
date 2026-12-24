@@ -2,20 +2,20 @@
 DML: INSERT statement
 ================================================================================
 
-INSERT dataset.Inventory (product, quantity)
+INSERT dataset.Stock (sku, units)
 VALUES
-    ('top load washer', 10),
-    ('front load washer', 20),
-    ('dryer', 30),
-    ('refrigerator', 10),
-    ('microwave', 20),
-    ('dishwasher', 30),
-    ('oven', 5)
+    ('small big lamp', 10),
+    ('tall big lamp', 20),
+    ('kettle', 30),
+    ('toaster', 10),
+    ('blender', 20),
+    ('mixer', 30),
+    ('fan', 5)
     ;
 
-INSERT dataset.DetailedInventory (product, quantity, supply_constrained)
-SELECT product, quantity, false
-FROM dataset.Inventory
+INSERT dataset.StockLog (sku, units, is_scarce)
+SELECT sku, units, false
+FROM dataset.Stock
 ;
 
 --------------------------------------------------------------------------------
@@ -73,16 +73,16 @@ FROM dataset.Inventory
 DML: DELETE statement
 ================================================================================
 
-DELETE `dataset.inventory`
-WHERE quantity = 0
+DELETE `dataset.stock`
+WHERE units = 0
 ;
 
-DELETE FROM `dataset.inventory`
-WHERE quantity = 0
+DELETE FROM `dataset.stock`
+WHERE units = 0
 ;
 
-DELETE dataset.Inventory i
-WHERE i.product NOT IN (SELECT product from dataset.NewArrivals)
+DELETE dataset.Stock i
+WHERE i.sku NOT IN (SELECT sku from dataset.Incoming)
 
 --------------------------------------------------------------------------------
 
@@ -120,17 +120,17 @@ WHERE i.product NOT IN (SELECT product from dataset.NewArrivals)
 DML: UPDATE statement
 ================================================================================
 
-UPDATE dataset.Inventory
-SET quantity = quantity - 10
-WHERE product like '%washer%'
+UPDATE dataset.Stock
+SET units = units - 10
+WHERE sku like '%lamp%'
 ;
 
-UPDATE dataset.DetailedInventory
-SET supply_constrained = true
-FROM dataset.NewArrivals, dataset.Warehouse
-WHERE DetailedInventory.product = NewArrivals.product AND
-      NewArrivals.warehouse = Warehouse.warehouse AND
-      Warehouse.state = 'WA'
+UPDATE dataset.StockLog
+SET is_scarce = true
+FROM dataset.Incoming, dataset.Depot
+WHERE StockLog.sku = Incoming.sku AND
+      Incoming.depot = Depot.depot AND
+      Depot.zone = 'WA'
 
 --------------------------------------------------------------------------------
 
@@ -178,30 +178,30 @@ WHERE DetailedInventory.product = NewArrivals.product AND
 DML: MERGE statement
 ================================================================================
 
-MERGE dataset.DetailedInventory T
-USING dataset.Inventory S
-ON T.product = S.product
-WHEN NOT MATCHED AND quantity < 20 THEN
-  INSERT(product, quantity, supply_constrained, comments)
-  VALUES(product, quantity, true, ARRAY<STRUCT<created DATE, comment STRING>>[(DATE('2016-01-01'), 'comment1')])
+MERGE dataset.StockLog T
+USING dataset.Stock S
+ON T.sku = S.sku
+WHEN NOT MATCHED AND units < 20 THEN
+  INSERT(sku, units, is_scarce, notes)
+  VALUES(sku, units, true, ARRAY<STRUCT<created DATE, comment STRING>>[(DATE('2016-01-01'), 'comment1')])
 WHEN NOT MATCHED THEN
-  INSERT(product, quantity, supply_constrained)
-  VALUES(product, quantity, false)
+  INSERT(sku, units, is_scarce)
+  VALUES(sku, units, false)
 ;
 
-MERGE dataset.Inventory T
-USING dataset.NewArrivals S
+MERGE dataset.Stock T
+USING dataset.Incoming S
 ON FALSE
-WHEN NOT MATCHED AND product LIKE '%washer%' THEN
-  INSERT (product, quantity) VALUES(product, quantity)
-WHEN NOT MATCHED BY SOURCE AND product LIKE '%washer%' THEN
+WHEN NOT MATCHED AND sku LIKE '%lamp%' THEN
+  INSERT (sku, units) VALUES(sku, units)
+WHEN NOT MATCHED BY SOURCE AND sku LIKE '%lamp%' THEN
   DELETE
 ;
 
-MERGE dataset.NewArrivals
-USING (SELECT * FROM UNNEST([('microwave', 10, 'warehouse #1'),
-                             ('dryer', 30, 'warehouse #1'),
-                             ('oven', 20, 'warehouse #2')]))
+MERGE dataset.Incoming
+USING (SELECT * FROM UNNEST([('blender', 10, 'depot #1'),
+                             ('kettle', 30, 'depot #1'),
+                             ('fan', 20, 'depot #2')]))
 ON FALSE
 WHEN NOT MATCHED THEN
   INSERT ROW

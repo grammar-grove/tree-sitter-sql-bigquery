@@ -3,10 +3,10 @@ DDL: TRANSFORM example
 ================================================================================
 
 CREATE OR REPLACE MODEL m
-  TRANSFORM(ML.FEATURE_CROSS(STRUCT(f1, f2)) as cross_f,
-            ML.QUANTILE_BUCKETIZE(f3) OVER() as buckets,
-            label_col)
-  OPTIONS(model_type='linear_reg', input_label_cols=['label_col'])
+  TRANSFORM(ML.FEATURE_CROSS(STRUCT(tenure, spend)) as crossed,
+            ML.QUANTILE_BUCKETIZE(visits_n) OVER() as bins,
+            outcome)
+  OPTIONS(model_type='linear_reg', input_label_cols=['outcome'])
 AS SELECT * FROM t
 
 --------------------------------------------------------------------------------
@@ -60,7 +60,7 @@ AS SELECT * FROM t
 DDL: DROP MODEL example
 ================================================================================
 
-DROP MODEL IF EXISTS `awesome_bigquery.model`;
+DROP MODEL IF EXISTS `retired_models.model`;
 --------------------------------------------------------------------------------
 
 (source_file
@@ -75,14 +75,14 @@ BQ.ML: ML.PREDICT function
 SELECT
   *
 FROM
-  ML.PREDICT(MODEL `mydataset.mymodel`,
+  ML.PREDICT(MODEL `lab.churn_model`,
     (
     SELECT
-      custom_label,
-      column1,
-      column2
+      churned,
+      age,
+      plan
     FROM
-      `mydataset.mytable`),
+      `lab.readings`),
     STRUCT(0.55 AS threshold))
 
 --------------------------------------------------------------------------------

@@ -8,15 +8,15 @@ EXPORT DATA OPTIONS(
   overwrite=true,
   header=true,
   field_delimiter=';') AS
-SELECT field1, field2 FROM mydataset.table1 ORDER BY field1 LIMIT 10;
+SELECT field1, field2 FROM lab.table1 ORDER BY field1 LIMIT 10;
 
 EXPORT DATA
-  WITH CONNECTION myproject.us.myconnection
+  WITH CONNECTION acme_prj.us.lake_conn
   OPTIONS(
   uri='s3://bucket/folder/*',
   format='JSON',
   overwrite=true) AS
-SELECT field1, field2 FROM mydataset.table1 ORDER BY field1 LIMIT 10
+SELECT field1, field2 FROM lab.table1 ORDER BY field1 LIMIT 10
 
 --------------------------------------------------------------------------------
 
@@ -86,16 +86,16 @@ SELECT field1, field2 FROM mydataset.table1 ORDER BY field1 LIMIT 10
 OTHER: LOAD DATA
 ================================================================================
 
-LOAD DATA OVERWRITE mydataset.table1
+LOAD DATA OVERWRITE lab.table1
   FROM FILES(
     format='AVRO',
     uris = ['gs://bucket/path/file.avro']
   );
 
-LOAD DATA INTO mydataset.table1
+LOAD DATA INTO lab.table1
   OPTIONS(
     description="my table",
-    expiration_timestamp="2025-01-01 00:00:00 UTC"
+    expiration_timestamp="2031-06-30 00:00:00 UTC"
   )
   FROM FILES(
     format='AVRO',
@@ -103,9 +103,9 @@ LOAD DATA INTO mydataset.table1
   )
 ;
 
-LOAD DATA INTO mydataset.table1
-  PARTITION BY transaction_date
-  CLUSTER BY customer_id
+LOAD DATA INTO lab.table1
+  PARTITION BY booked_on
+  CLUSTER BY member_id
   OPTIONS(
     partition_expiration_days=3
   )
@@ -117,7 +117,7 @@ LOAD DATA INTO mydataset.table1
 
 -- Load a file that is externally partitioned
 
-LOAD DATA INTO mydataset.table1
+LOAD DATA INTO lab.table1
   FROM FILES(
     format='AVRO',
     uris = ['gs://bucket/path/*'],
@@ -126,15 +126,15 @@ LOAD DATA INTO mydataset.table1
   WITH PARTITION COLUMNS
 ;
 
-LOAD DATA INTO mydataset.table1
+LOAD DATA INTO lab.table1
   FROM FILES(
     format='AVRO',
     uris = ['gs://bucket/path/*'],
     hive_partition_uri_prefix='gs://bucket/path'
   )
   WITH PARTITION COLUMNS(
-    field_1 STRING, -- column order must match the external path
-    field_2 INT64
+    day_key STRING, -- column order must match the external path
+    shard INT64
   )
 
 --------------------------------------------------------------------------------

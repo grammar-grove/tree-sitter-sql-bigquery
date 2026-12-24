@@ -2,8 +2,8 @@
 DCL: GRANT
 ================================================================================
 
-GRANT `roles/bigquery.dataViewer` ON SCHEMA `mycompany`.revenue
-TO "user:tom@example.com", "user:sara@example.com"
+GRANT `roles/bigquery.dataViewer` ON SCHEMA `acme`.billing
+TO "user:ada@example.com", "user:lin@example.com"
 
 --------------------------------------------------------------------------------
 
@@ -23,7 +23,7 @@ TO "user:tom@example.com", "user:sara@example.com"
 DCL: REVOKE
 ================================================================================
 
-REVOKE `roles/bigquery.admin` ON SCHEMA myProject.myDataset
+REVOKE `roles/bigquery.admin` ON SCHEMA acme_prj.lab
 FROM "group:example-team@example.com", "serviceAccount:user@test-project.iam.gserviceaccount.com"
 
 --------------------------------------------------------------------------------

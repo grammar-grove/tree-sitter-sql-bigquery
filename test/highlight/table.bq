@@ -1,32 +1,32 @@
-CREATE TABLE mydataset.newtable
+CREATE TABLE depot.shipments
 -- <- keyword
----     ^ keyword
----            ^ variable
+--     ^ keyword
+--           ^ variable
 (
-  x INT64 OPTIONS(description="An optional INTEGER field"),
+  parcels INT64 OPTIONS(description="boxes per load"),
 --^ variable
---  ^ type.builtin
---        ^ keyword
---                 ^variable.parameter
---                           ^operator
---                              ^string
-  y STRUCT<
---   ^ type.builtin
-    a ARRAY<STRING> OPTIONS(description="A repeated STRING field"),
+--        ^ type.builtin
+--              ^ keyword
+--                      ^ variable.parameter
+--                                 ^ operator
+--                                  ^ string
+  route STRUCT<
+--      ^ type.builtin
+    stops ARRAY<STRING> OPTIONS(description="ordered stop names"),
 --  ^ variable
---    ^ type.builtin
---          ^ type.builtin
---                  ^ keyword
-    b BOOL
+--        ^ type.builtin
+--              ^ type.builtin
+--                      ^ keyword
+    cold BOOL
 --  ^ variable
---    ^ type.builtin
+--       ^ type.builtin
   >
 )
 PARTITION BY _PARTITIONDATE
 -- ^keyword
 --           ^variable.builtin
 OPTIONS(
-  expiration_timestamp=TIMESTAMP "2025-01-01 00:00:00 UTC",
+  expiration_timestamp=TIMESTAMP "2031-06-30 00:00:00 UTC",
 --^variable.parameter
 --                     ^type.builtin
 --                               ^string

@@ -90,7 +90,7 @@ select
 OPERATORS: EXISTS operator
 ================================================================================
 
-SELECT EXISTS ( SELECT value FROM Words WHERE direction = 'south' ) as result;
+SELECT EXISTS ( SELECT value FROM Notes WHERE heading = 'west' ) as result;
 
 --------------------------------------------------------------------------------
 
@@ -213,11 +213,11 @@ SELECT
 OPERATORS: Quantitive LIKE operator
 ================================================================================
 
-WITH Words AS
- (SELECT 'Intend with clarity.' as value UNION ALL
-  SELECT 'Secure with intention.' UNION ALL
-  SELECT 'Clarity and security.')
-SELECT * FROM Words WHERE value LIKE ANY ('Intend%', '%intention%');
+WITH Notes AS
+ (SELECT 'Plan the route.' as value UNION ALL
+  SELECT 'Route around the plan.' UNION ALL
+  SELECT 'Maps and legends.')
+SELECT * FROM Notes WHERE value LIKE ANY ('Plan%', '%route%');
 
 --------------------------------------------------------------------------------
 
