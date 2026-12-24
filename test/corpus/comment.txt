@@ -11,7 +11,6 @@ Comment
   (comment)
   (comment))
 
-
 ================================================================================
 Multiline comment
 ================================================================================
@@ -56,11 +55,11 @@ SELECT 1; --hi
 (source_file
   (comment)
   (query_statement
-  (query_expr
-    (select
-    (select_list
-      (select_expression
-      (number))))))
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (number))))))
   (comment)
   (comment))
 
@@ -77,12 +76,53 @@ FROM my_table;
 (source_file
   (comment)
   (query_statement
-  (query_expr
-    (select
-    (select_list
-      (select_expression
-      (identifier)))
-    (comment)
-    (from_clause
-      (from_item
-      (identifier)))))))
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (identifier)))
+        (comment)
+        (from_clause
+          (from_item
+            (identifier)))))))
+
+================================================================================
+COMMENT: block comment ends at the first closing marker
+================================================================================
+/**/ /***/ /* a * b / c ** d **/ SELECT 1 /* /* not nested */;
+/* stars before the end ***/
+/*
+ * boxed
+ ***** text / more
+ */
+SELECT 2;
+--------------------------------------------------------------------------------
+
+(source_file
+  (comment)
+  (comment)
+  (comment)
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (number))))))
+  (comment)
+  (comment)
+  (comment)
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (number)))))))
+
+================================================================================
+COMMENT: unterminated block comment
+:error
+================================================================================
+SELECT 1 /* never closed *
+--------------------------------------------------------------------------------
+
+

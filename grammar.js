@@ -1198,8 +1198,15 @@ module.exports = grammar({
     string: ($) => seq($._string_start, repeat($._string_content), $._string_end),
     ordered_expression: ($) => seq($._expression, $._direction_keywords),
 
-    // http://stackoverflow.com/questions/13014947/regex-to-match-a-c-style-multiline-comment/36328890#36328890
-    comment: () => token(choice(seq("#", /.*/), seq("--", /.*/), seq("/*", /[^*]*\*+([^/*][^*]*\*+)*/, "/"))),
+    // Lexical structure, "Comments": `#` and `--` run to the end of the line; a block comment
+    // ends at the first `*` `/` after its opening and does not nest.
+    // https://cloud.google.com/bigquery/docs/reference/standard-sql/lexical#comments
+    comment: () => {
+      const line = seq(choice("#", "--"), /[^\n]*/),
+        // Any character but `*`, or a run of `*` followed by something other than `*` or `/`.
+        inside = choice(/[^*]/, /\*+[^*/]/);
+      return token(choice(line, seq("/*", repeat(inside), /\*+\//)));
+    },
 
     /* *******************************************************************
      *                           Operators
