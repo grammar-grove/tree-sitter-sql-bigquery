@@ -93,69 +93,77 @@ module.exports = grammar({
      *                              Statements
      * ************************************************************************* */
 
-    _statement: ($) =>
-      seq(
-        choice(
-          $.create_schema_statement,
-          $.alter_schema_statement,
-          $.alter_schema_add_replica_statement,
-          $.alter_schema_drop_replica_statement,
-          $.drop_schema_statement,
-          $.create_table_statement,
-          $.create_table_like_statement,
-          $.create_table_clone_statement,
-          $.create_table_copy_statement,
-          $.create_snapshot_table_statement,
-          $.create_external_table_statement,
-          $.alter_table_statement,
-          $.alter_table_rename_statement,
-          $.alter_table_column_statement,
-          $.drop_table_statement,
-          $.create_function_statement,
-          $.create_remote_function_statement,
-          $.drop_function_statement,
-          $.create_table_function_statement,
-          $.drop_table_function_statement,
-          $.create_procedure_statement,
-          $.drop_procedure_statement,
-          $.create_model_statement,
-          $.drop_model_statement,
-          $.query_statement,
-          $.insert_statement,
-          $.delete_statement,
-          $.truncate_statement,
-          $.update_statement,
-          $.merge_statement,
-          // procedural language
-          $.declare_statement,
-          $.set_statement,
-          $.execute_immediate_statement,
-          $.begin_end_statement,
-          $.begin_exception_end_statement,
-          $.if_statement,
-          $.loop_statement,
-          $.repeat_statement,
-          $.while_statement,
-          $.for_in_statement,
-          $.break_statement,
-          $.continue_statement,
-          $.iterate_statement,
-          $.leave_statement,
-          $.call_statement,
-          $.return_statement,
-          $.raise_statement,
-          $.assert_statement,
-          // DCL
-          $.create_row_access_policy_statement,
-          $.drop_row_access_policy_statement,
-          $.drop_all_row_access_policies_statement,
-          $.grant_statement,
-          $.revoke_statement,
-          // Other
-          $.export_data_statement,
-          $.load_data_statement,
-        ),
-        optional(";"),
+    _statement: ($) => seq($._statement_body, optional(";")),
+
+    _statement_body: ($) =>
+      choice(
+        $.create_schema_statement,
+        $.alter_schema_statement,
+        $.alter_schema_add_replica_statement,
+        $.alter_schema_drop_replica_statement,
+        $.drop_schema_statement,
+        $.create_table_statement,
+        $.create_table_like_statement,
+        $.create_table_clone_statement,
+        $.create_table_copy_statement,
+        $.create_snapshot_table_statement,
+        $.create_external_table_statement,
+        $.alter_table_statement,
+        $.alter_table_rename_statement,
+        $.alter_table_column_statement,
+        $.drop_table_statement,
+        $.create_function_statement,
+        $.create_remote_function_statement,
+        $.drop_function_statement,
+        $.create_table_function_statement,
+        $.drop_table_function_statement,
+        $.create_procedure_statement,
+        $.drop_procedure_statement,
+        $.create_model_statement,
+        $.drop_model_statement,
+        $.query_statement,
+        $.insert_statement,
+        $.delete_statement,
+        $.truncate_statement,
+        $.update_statement,
+        $.merge_statement,
+        // procedural language
+        $.declare_statement,
+        $.set_statement,
+        $.execute_immediate_statement,
+        $.begin_end_statement,
+        $.begin_exception_end_statement,
+        $.if_statement,
+        $.loop_statement,
+        $.repeat_statement,
+        $.while_statement,
+        $.for_in_statement,
+        $.break_statement,
+        $.continue_statement,
+        $.iterate_statement,
+        $.leave_statement,
+        $.call_statement,
+        $.return_statement,
+        $.raise_statement,
+        $.assert_statement,
+        $.create_index_statement,
+        $.drop_index_statement,
+        $.create_resource_statement,
+        $.alter_resource_statement,
+        $.drop_resource_statement,
+        $.undrop_schema_statement,
+        $.case_statement,
+        $.transaction_statement,
+        // DCL
+        $.create_row_access_policy_statement,
+        $.drop_row_access_policy_statement,
+        $.drop_all_row_access_policies_statement,
+        $.grant_statement,
+        $.revoke_statement,
+        // Other
+        $.export_data_statement,
+        $.export_model_statement,
+        $.load_data_statement,
       ),
 
     _statement_list: ($) => repeat1($._statement),
@@ -175,8 +183,15 @@ module.exports = grammar({
 
     set_statement: ($) =>
       choice(
-        seq(kw("SET"), $.identifier, kw("="), $._expression),
-        seq(kw("SET"), "(", commaSep1($.identifier), ")", kw("="), "(", commaSep1($._expression), ")"),
+        seq(kw("SET"), choice($.identifier, $.system_variable), kw("="), $._expression),
+        seq(
+          kw("SET"),
+          "(",
+          commaSep1($.identifier),
+          ")",
+          kw("="),
+          choice(seq("(", commaSep1($._expression), ")"), $.select_subexpression),
+        ),
       ),
 
     execute_immediate_statement: ($) =>
@@ -200,15 +215,28 @@ module.exports = grammar({
         ")",
       ),
 
-    begin_end_statement: ($) => seq(choice(kw("BEGIN")), optional($._statement_list), kw("END")),
+    begin_end_statement: ($) =>
+      prec.right(
+        seq(
+          optional($._label),
+          kw("BEGIN"),
+          optional($._statement_list),
+          kw("END"),
+          optional(field("end_label", $.identifier)),
+        ),
+      ),
 
     begin_exception_end_statement: ($) =>
-      seq(
-        choice(kw("BEGIN")),
-        $._statement_list,
-        kw("EXCEPTION WHEN ERROR THEN"),
-        optional($._statement_list),
-        kw("END"),
+      prec.right(
+        seq(
+          optional($._label),
+          kw("BEGIN"),
+          $._statement_list,
+          kw("EXCEPTION WHEN ERROR THEN"),
+          optional($._statement_list),
+          kw("END"),
+          optional(field("end_label", $.identifier)),
+        ),
       ),
 
     if_statement: ($) =>
@@ -224,35 +252,67 @@ module.exports = grammar({
         kw("END IF"),
       ),
 
-    loop_statement: ($) => seq(kw("LOOP"), $._statement_list, kw("END LOOP")),
+    // One token with its colon, so that a label is not read as the alias of the statement before it. ~keep
+    _label: ($) => field("label", $.label),
+    label: (_) => token(/[_a-zA-Z][_a-zA-Z0-9]*[ \t]*:/),
+
+    loop_statement: ($) =>
+      prec.right(
+        seq(
+          optional($._label),
+          kw("LOOP"),
+          $._statement_list,
+          kw("END LOOP"),
+          optional(field("end_label", $.identifier)),
+        ),
+      ),
 
     repeat_statement: ($) =>
-      seq(
-        $._keyword_repeat,
-        $._statement_list,
-        alias(seq(kw("UNTIL"), $._expression), $.until_clause),
-        kw("END REPEAT"),
+      prec.right(
+        seq(
+          optional($._label),
+          $._keyword_repeat,
+          $._statement_list,
+          alias(seq(kw("UNTIL"), $._expression), $.until_clause),
+          kw("END REPEAT"),
+          optional(field("end_label", $.identifier)),
+        ),
       ),
 
-    while_statement: ($) => seq(kw("WHILE"), $._expression, kw("DO"), optional($._statement_list), kw("END WHILE")),
+    while_statement: ($) =>
+      prec.right(
+        seq(
+          optional($._label),
+          kw("WHILE"),
+          $._expression,
+          kw("DO"),
+          optional($._statement_list),
+          kw("END WHILE"),
+          optional(field("end_label", $.identifier)),
+        ),
+      ),
 
     for_in_statement: ($) =>
-      seq(
-        $._keyword_for,
-        $.identifier,
-        $._keyword_in,
-        "(",
-        $.query_statement,
-        ")",
-        kw("DO"),
-        optional($._statement_list),
-        kw("END FOR"),
+      prec.right(
+        seq(
+          optional($._label),
+          $._keyword_for,
+          $.identifier,
+          $._keyword_in,
+          "(",
+          $.query_statement,
+          ")",
+          kw("DO"),
+          optional($._statement_list),
+          kw("END FOR"),
+          optional(field("end_label", $.identifier)),
+        ),
       ),
 
-    break_statement: () => kw("BREAK"),
-    leave_statement: () => kw("LEAVE"),
-    continue_statement: () => kw("CONTINUE"),
-    iterate_statement: () => kw("ITERATE"),
+    break_statement: ($) => prec.right(seq(kw("BREAK"), optional(field("label", $.identifier)))),
+    leave_statement: ($) => prec.right(seq(kw("LEAVE"), optional(field("label", $.identifier)))),
+    continue_statement: ($) => prec.right(seq(kw("CONTINUE"), optional(field("label", $.identifier)))),
+    iterate_statement: ($) => prec.right(seq(kw("ITERATE"), optional(field("label", $.identifier)))),
 
     raise_statement: ($) => seq(kw("RAISE"), optional(seq(kw("USING MESSAGE"), "=", $._expression))),
 
@@ -274,7 +334,8 @@ module.exports = grammar({
     _alter_schema_clause: ($) =>
       seq($._keyword_alter, $._keyword_schema, optional($.keyword_if_exists), field("schema_name", $.identifier)),
 
-    alter_schema_statement: ($) => seq($._alter_schema_clause, kw("SET"), optional($.option_clause)),
+    alter_schema_statement: ($) =>
+      seq($._alter_schema_clause, kw("SET"), optional($.default_collate_clause), optional($.option_clause)),
     alter_schema_add_replica_statement: ($) =>
       seq(
         $._alter_schema_clause,
@@ -303,8 +364,8 @@ module.exports = grammar({
           optional($.keyword_temporary),
           choice(kw("TABLE"), kw("VIEW"), kw("MATERIALIZED VIEW")),
           optional($.keyword_if_not_exists),
-          field("table_name", $.identifier),
-          optional($.create_table_parameters),
+          field("table_name", $._table_path),
+          optional(choice($.create_table_parameters, $.view_column_list)),
           optional($.default_collate_clause),
           optional($.table_partition_clause),
           optional($.table_cluster_clause),
@@ -312,6 +373,9 @@ module.exports = grammar({
           optional(seq($._keyword_as, $.query_statement)),
         ),
       ),
+    view_column_list: ($) => seq("(", commaSep1($.view_column), optional(","), ")"),
+    view_column: ($) => seq(field("column_name", $.identifier), optional($.option_clause)),
+
     create_table_like_statement: ($) =>
       prec.right(
         seq(
@@ -320,7 +384,7 @@ module.exports = grammar({
           optional($.keyword_temporary),
           choice(kw("TABLE"), kw("VIEW"), kw("MATERIALIZED VIEW")),
           optional($.keyword_if_not_exists),
-          field("table_name", $.identifier),
+          field("table_name", $._table_path),
           $.like_clause,
           optional($.create_table_parameters),
           optional($.table_partition_clause),
@@ -329,7 +393,7 @@ module.exports = grammar({
           optional(seq($._keyword_as, $.query_statement)),
         ),
       ),
-    like_clause: ($) => seq(kw("LIKE"), field("source_table_name", $.identifier)),
+    like_clause: ($) => seq(kw("LIKE"), field("source_table_name", $._table_path)),
     create_table_clone_statement: ($) =>
       prec.right(
         seq(
@@ -337,13 +401,13 @@ module.exports = grammar({
           optional($.keyword_replace),
           choice(kw("TABLE")),
           optional($.keyword_if_not_exists),
-          field("table_name", $.identifier),
+          field("table_name", $._table_path),
           $.clone_clause,
           optional($.system_time_clause),
           optional($.option_clause),
         ),
       ),
-    clone_clause: ($) => seq(kw("CLONE"), field("source_table_name", $.identifier)),
+    clone_clause: ($) => seq(kw("CLONE"), field("source_table_name", $._table_path)),
     create_table_copy_statement: ($) =>
       prec.right(
         seq(
@@ -351,20 +415,20 @@ module.exports = grammar({
           optional($.keyword_replace),
           choice(kw("TABLE")),
           optional($.keyword_if_not_exists),
-          field("table_name", $.identifier),
+          field("table_name", $._table_path),
           $.copy_clause,
           optional($.option_clause),
         ),
       ),
     default_collate_clause: ($) => seq(kw("DEFAULT COLLATE"), $.string),
-    copy_clause: ($) => seq(kw("COPY"), field("source_table_name", $.identifier)),
+    copy_clause: ($) => seq(kw("COPY"), field("source_table_name", $._table_path)),
     create_snapshot_table_statement: ($) =>
       prec.right(
         seq(
           $._keyword_create,
           kw("SNAPSHOT TABLE"),
           optional($.keyword_if_not_exists),
-          field("table_name", $.identifier),
+          field("table_name", $._table_path),
           $.clone_clause,
           optional($.system_time_clause),
           optional($.option_clause),
@@ -378,7 +442,8 @@ module.exports = grammar({
           optional($.keyword_replace),
           kw("EXTERNAL TABLE"),
           optional($.keyword_if_not_exists),
-          field("table_name", $.identifier),
+          field("table_name", $._table_path),
+          optional($.create_table_parameters),
           optional($.with_connection_clause),
           optional($.partition_columns_clause),
           optional($.option_clause),
@@ -397,7 +462,7 @@ module.exports = grammar({
         $._keyword_alter,
         choice(kw("TABLE"), kw("VIEW"), kw("MATERIALIZED VIEW")),
         optional($.keyword_if_exists),
-        field("table_name", $.identifier),
+        field("table_name", $._table_path),
         kw("SET"),
         optional($.option_clause),
       ),
@@ -407,16 +472,17 @@ module.exports = grammar({
         $._keyword_alter,
         kw("TABLE"),
         optional($.keyword_if_exists),
-        field("table_name", $.identifier),
+        field("table_name", $._table_path),
         kw("RENAME TO"),
-        field("new_table_name", $.identifier),
+        field("new_table_name", $._table_path),
       ),
 
     alter_table_column_statement: ($) =>
       seq(
         $._keyword_alter,
         kw("TABLE"),
-        field("table_name", $.identifier),
+        optional($.keyword_if_exists),
+        field("table_name", $._table_path),
         field("actions", $.alter_column_actions_list),
       ),
     alter_column_actions_list: ($) =>
@@ -476,7 +542,7 @@ module.exports = grammar({
     foreign_key_references: ($) =>
       seq(
         kw("REFERENCES"),
-        field("referenced_table_name", $.identifier),
+        field("referenced_table_name", $._table_path),
         "(",
         field("referenced_column_list", $.column_list),
         ")",
@@ -505,7 +571,7 @@ module.exports = grammar({
           kw("EXTERNAL TABLE"),
         ),
         optional($.keyword_if_exists),
-        field("table_name", $.identifier),
+        field("table_name", $._table_path),
       ),
 
     create_table_parameters: ($) =>
@@ -639,7 +705,12 @@ module.exports = grammar({
     keyword_aggregate: (_) => kw("AGGREGATE"),
     keyword_not_aggregate: (_) => kw("NOT AGGREGATE"),
     create_function_parameter: ($) =>
-      seq(optional($.identifier), choice($.type, alias($._any_type, $.type)), optional($.keyword_not_aggregate)),
+      seq(
+        optional($.identifier),
+        choice($.type, alias($._any_type, $.type), $.table_type),
+        optional($.keyword_not_aggregate),
+      ),
+    table_type: ($) => seq(kw("TABLE"), "<", commaSep1($.column_definition), ">"),
     _any_type: (_) => kw("ANY TYPE"),
     create_function_parameters: ($) => seq("(", optional(commaSep1($.create_function_parameter)), ")"),
     create_procedure_statement: ($) =>
@@ -650,8 +721,18 @@ module.exports = grammar({
         optional($.keyword_if_not_exists),
         field("routine_name", $.identifier),
         $.procedure_parameters,
-        optional($.option_clause),
-        $.procedure_body,
+        choice(
+          seq(optional($.option_clause), $.procedure_body),
+          // A stored procedure for Apache Spark.
+          prec.right(
+            seq(
+              $.with_connection_clause,
+              optional($.option_clause),
+              $._function_language,
+              optional(seq($._keyword_as, alias($._function_body_js, $.create_function_body))),
+            ),
+          ),
+        ),
       ),
     procedure_parameters: ($) => seq("(", optional(commaSep1($.procedure_argument)), ")"),
     procedure_body: ($) => seq(kw("BEGIN"), repeat($._statement), kw("END")),
@@ -678,20 +759,121 @@ module.exports = grammar({
     drop_model_statement: ($) =>
       seq($._keyword_drop, kw("MODEL"), optional($.keyword_if_exists), field("model_name", $.identifier)),
 
+    create_index_statement: ($) =>
+      prec.right(
+        seq(
+          $._keyword_create,
+          optional($.keyword_replace),
+          choice(kw("SEARCH INDEX"), kw("VECTOR INDEX")),
+          optional($.keyword_if_not_exists),
+          field("index_name", $.identifier),
+          kw("ON"),
+          field("table_name", $._table_path),
+          "(",
+          commaSep1(choice($.all_columns, $.view_column)),
+          ")",
+          optional(seq(kw("STORING"), "(", commaSep1($.identifier), ")")),
+          optional($.table_partition_clause),
+          optional($.option_clause),
+        ),
+      ),
+    all_columns: (_) => seq(kw("ALL"), kw("COLUMNS")),
+    drop_index_statement: ($) =>
+      seq(
+        $._keyword_drop,
+        choice(kw("SEARCH INDEX"), kw("VECTOR INDEX")),
+        optional($.keyword_if_exists),
+        field("index_name", $.identifier),
+        kw("ON"),
+        field("table_name", $._table_path),
+      ),
+
+    // Reservations, capacity commitments and their assignments. ~keep
+    _reservation_resource: (_) => choice(kw("CAPACITY"), kw("RESERVATION"), kw("ASSIGNMENT")),
+    create_resource_statement: ($) =>
+      seq(
+        $._keyword_create,
+        optional($.keyword_replace),
+        $._reservation_resource,
+        optional($.keyword_if_not_exists),
+        field("resource_name", $.identifier),
+        $.option_clause,
+      ),
+    alter_resource_statement: ($) =>
+      seq(
+        $._keyword_alter,
+        choice(
+          seq(
+            choice($._reservation_resource, kw("BI_CAPACITY"), kw("PROJECT"), kw("MODEL")),
+            optional($.keyword_if_exists),
+            field("resource_name", $.identifier),
+          ),
+          kw("ORGANIZATION"),
+        ),
+        kw("SET"),
+        $.option_clause,
+      ),
+    drop_resource_statement: ($) =>
+      seq(
+        $._keyword_drop,
+        $._reservation_resource,
+        optional($.keyword_if_exists),
+        field("resource_name", $.identifier),
+      ),
+    undrop_schema_statement: ($) =>
+      seq(kw("UNDROP"), $._keyword_schema, optional($.keyword_if_not_exists), field("schema_name", $.identifier)),
+
+    case_statement: ($) =>
+      seq(
+        $._keyword_case,
+        optional(field("expr", $._expression)),
+        repeat1($.when_statement),
+        optional(alias(seq($._keyword_else, repeat1(seq($._statement_body, ";"))), $.else_statement)),
+        kw("END CASE"),
+      ),
+    when_statement: ($) =>
+      seq(
+        $._keyword_when,
+        field("match_condition", $._expression),
+        $._keyword_then,
+        repeat1(seq($._statement_body, ";")),
+      ),
+
+    // `COMMIT` and `ROLLBACK` alone need their `;`, so that they stay column names elsewhere. ~keep
+    transaction_statement: (_) =>
+      choice(
+        seq(choice(kw("BEGIN"), kw("COMMIT"), kw("ROLLBACK")), kw("TRANSACTION")),
+        alias(token(prec(1, /([Cc][Oo][Mm][Mm][Ii][Tt]|[Rr][Oo][Ll][Ll][Bb][Aa][Cc][Kk])\s*;/)), "COMMIT"),
+      ),
+
     /** *******************************************************************************
      *  Query Statement
      * ***************************************************************************** */
     query_statement: ($) => $.query_expr,
     set_operation: ($) =>
-      prec.right(
-        seq(
-          alias($._query_primary, $.query_expr),
-          field(
-            "operator",
-            choice(kw("UNION ALL"), kw("UNION DISTINCT"), kw("INTERSECT DISTINCT"), kw("EXCEPT DISTINCT")),
+      prec.right(seq(alias($._query_primary, $.query_expr), $._set_operator, alias($._query_primary, $.query_expr))),
+    // `[INNER | {LEFT | FULL} [OUTER]] {UNION | INTERSECT | EXCEPT} {ALL | DISTINCT} [BY NAME | CORRESPONDING]`. ~keep
+    _set_operator: ($) =>
+      seq(
+        field(
+          "operator",
+          choice(
+            kw("UNION ALL"),
+            kw("UNION DISTINCT"),
+            kw("INTERSECT DISTINCT"),
+            kw("EXCEPT DISTINCT"),
+            kw("INTERSECT ALL"),
+            kw("EXCEPT ALL"),
+            // One token with its prefix, so that `FULL` after a table still reads as a join. ~keep
+            alias(token(prec(1, setOperatorWithPrefix())), "OUTER_SET_OPERATOR"),
           ),
-          alias($._query_primary, $.query_expr),
         ),
+        optional($._set_columns),
+      ),
+    _set_columns: ($) =>
+      choice(
+        seq(kw("BY NAME"), optional(seq(kw("ON"), "(", commaSep1($.identifier), ")"))),
+        seq(kw("CORRESPONDING"), optional(seq(kw("BY"), "(", commaSep1($.identifier), ")"))),
       ),
     query_expr: ($) => prec.right(10, seq($._query_term, repeat($.pipe_operator))),
     // A query without pipe operators: those after a set operation apply to the whole of it. ~keep
@@ -793,12 +975,7 @@ module.exports = grammar({
               kw("EXCEPT ALL"),
             ),
           ),
-          optional(
-            choice(
-              seq(kw("BY NAME"), optional(seq(kw("ON"), "(", commaSep1($.identifier), ")"))),
-              seq(kw("CORRESPONDING"), optional(seq(kw("BY"), "(", commaSep1($.identifier), ")"))),
-            ),
-          ),
+          optional($._set_columns),
           commaSep1($.select_subexpression),
           optional(","),
         ),
@@ -870,7 +1047,12 @@ module.exports = grammar({
     select_expr: ($) => seq($._expression, $.as_alias),
     having_clause: ($) => seq(kw("HAVING"), $._expression),
     qualify_clause: ($) => seq(kw("QUALIFY"), $._expression),
-    limit_clause: ($) => seq(kw("LIMIT"), $._integer, optional(seq(kw("OFFSET"), $._integer))),
+    limit_clause: ($) =>
+      seq(
+        kw("LIMIT"),
+        choice($._integer, $.query_parameter),
+        optional(seq(kw("OFFSET"), choice($._integer, $.query_parameter))),
+      ),
     group_by_clause: ($) =>
       prec(
         "clause_connective",
@@ -930,8 +1112,8 @@ module.exports = grammar({
     _window_frame_end_b: ($) =>
       choice($.keyword_current_row, $.window_numeric_following, $.keyword_unbounded_following),
     _window_frame_end_c: ($) => choice($.window_numeric_following, $.keyword_unbounded_following),
-    window_numeric_preceding: ($) => seq($.number, kw("PRECEDING")),
-    window_numeric_following: ($) => seq($.number, kw("FOLLOWING")),
+    window_numeric_preceding: ($) => seq(choice($.number, $.query_parameter), kw("PRECEDING")),
+    window_numeric_following: ($) => seq(choice($.number, $.query_parameter), kw("FOLLOWING")),
     keyword_unbounded_preceding: (_) => kw("UNBOUNDED PRECEDING"),
     keyword_unbounded_following: (_) => kw("UNBOUNDED FOLLOWING"),
     keyword_current_row: (_) => kw("CURRENT ROW"),
@@ -959,7 +1141,11 @@ module.exports = grammar({
     from_clause: ($) =>
       seq(
         $._keyword_from,
-        seq($.from_item, optional(choice($.pivot_operator, $.unpivot_operator)), optional($.tablesample_operator)),
+        seq(
+          $.from_item,
+          optional(choice($.pivot_operator, $.unpivot_operator, alias($.pipe_match_recognize, $.match_recognize))),
+          optional($.tablesample_operator),
+        ),
       ),
     pivot_value: ($) => seq($.function_call, optional($.as_alias)),
     pivot_operator: ($) =>
@@ -1022,7 +1208,15 @@ module.exports = grammar({
     from_item: ($) =>
       seq(
         choice(
-          prec.right(seq(field("table_name", $.identifier), optional($.as_alias), optional($.system_time_clause))),
+          prec.right(
+            seq(
+              field("table_name", $._table_path),
+              optional($.as_alias),
+              optional($.system_time_clause),
+              // An array path in `FROM` is unnested implicitly.
+              optional($.unnest_withoffset),
+            ),
+          ),
           //TODO: add fucntion call subexpression
           seq($.select_subexpression, optional($.as_alias)),
           seq($.function_call, optional($.as_alias)),
@@ -1078,15 +1272,19 @@ module.exports = grammar({
           seq(
             field("function", alias(kw("EXTRACT"), $.identifier)),
             "(",
-            alias($._unquoted_identifier, $.datetime_part),
+            alias($._extract_part, $.datetime_part),
             $._keyword_from,
             $._expression,
+            optional(seq(kw("AT TIME ZONE"), $._expression)),
             ")",
           ),
           // Special case for ARRAY
           seq(field("function", kw("ARRAY")), $.select_subexpression),
         ),
       ),
+
+    // `WEEK(MONDAY)` names the day a week starts on. ~keep
+    _extract_part: ($) => seq($._unquoted_identifier, optional(seq("(", $._unquoted_identifier, ")"))),
 
     _call_modifiers: ($) =>
       choice(
@@ -1119,7 +1317,7 @@ module.exports = grammar({
       seq(
         kw("INSERT"),
         optional(kw("INTO")),
-        field("table_name", $.identifier),
+        field("table_name", $._table_path),
         optional($.insert_columns),
         $.values_clause,
       ),
@@ -1131,19 +1329,19 @@ module.exports = grammar({
       seq(
         $._keyword_delete,
         optional($._keyword_from),
-        field("table_name", $.identifier),
+        field("table_name", $._table_path),
         optional($.as_alias),
         $.where_clause,
       ),
 
     // TRUNCATE
-    truncate_statement: ($) => seq(kw("TRUNCATE TABLE"), field("table_name", $.identifier)),
+    truncate_statement: ($) => seq(kw("TRUNCATE TABLE"), field("table_name", $._table_path)),
 
     // UPDATE
     update_statement: ($) =>
       seq(
         kw("UPDATE"),
-        field("table_name", $.identifier),
+        field("table_name", $._table_path),
         optional($.as_alias),
         $.set_clause,
         optional($.from_clause),
@@ -1156,21 +1354,23 @@ module.exports = grammar({
 
     // MERGE statement
     merge_statement: ($) =>
-      seq(
-        kw("MERGE"),
-        optional(kw("INTO")),
-        field("table_name", $.identifier),
-        optional($.as_alias),
-        kw("USING"),
-        choice(
-          seq(field("source_name", $.identifier), optional($.as_alias)),
-          seq($.select_subexpression, optional($.as_alias)),
-        ),
-        optional($.as_alias),
-        kw("ON"),
-        alias($._expression, $.merge_condition),
-        repeat1(
-          choice($.merge_matched_clause, $.merge_not_matched_by_target_clause, $.merge_not_matched_by_source_clause),
+      prec.right(
+        seq(
+          kw("MERGE"),
+          optional(kw("INTO")),
+          field("table_name", $._table_path),
+          optional($.as_alias),
+          kw("USING"),
+          choice(
+            seq(field("source_name", $.identifier), optional($.as_alias)),
+            seq($.select_subexpression, optional($.as_alias)),
+          ),
+          optional($.as_alias),
+          kw("ON"),
+          alias($._expression, $.merge_condition),
+          repeat1(
+            choice($.merge_matched_clause, $.merge_not_matched_by_target_clause, $.merge_not_matched_by_source_clause),
+          ),
         ),
       ),
     merge_matched_clause: ($) =>
@@ -1218,7 +1418,7 @@ module.exports = grammar({
         optional($.keyword_if_not_exists),
         field("policy_name", $.identifier),
         kw("ON"),
-        field("table_name", $.identifier),
+        field("table_name", $._table_path),
         optional($.grant_to_clause),
         $.filter_using_clause,
       ),
@@ -1231,10 +1431,10 @@ module.exports = grammar({
         optional($.keyword_if_exists),
         field("policy_name", $.identifier),
         kw("ON"),
-        field("table_name", $.identifier),
+        field("table_name", $._table_path),
       ),
     drop_all_row_access_policies_statement: ($) =>
-      seq($._keyword_drop, kw("ALL ROW ACCESS POLICIES ON"), field("table_name", $.identifier)),
+      seq($._keyword_drop, kw("ALL ROW ACCESS POLICIES ON"), field("table_name", $._table_path)),
 
     grant_statement: ($) =>
       seq(
@@ -1242,7 +1442,7 @@ module.exports = grammar({
         choice(commaSep1($.privilege_role), kw("ALL PRIVILEGES")),
         kw("ON"),
         optional($.object_type),
-        commaSep1($.identifier),
+        commaSep1($._table_path),
         kw("TO"),
         commaSep1($.privilege_user),
       ),
@@ -1253,7 +1453,7 @@ module.exports = grammar({
         choice(commaSep1($.privilege_role), kw("ALL PRIVILEGES")),
         kw("ON"),
         optional($.object_type),
-        commaSep1($.identifier),
+        commaSep1($._table_path),
         kw("FROM"),
         commaSep1($.privilege_user),
       ),
@@ -1282,7 +1482,7 @@ module.exports = grammar({
         seq(
           kw("LOAD DATA"),
           choice(kw("OVERWRITE"), kw("INTO")),
-          field("table_name", $.identifier),
+          field("table_name", $._table_path),
           optional(alias($.create_table_parameters, $.load_data_table_parameters)),
           optional($.table_partition_clause),
           optional($.table_cluster_clause),
@@ -1292,6 +1492,8 @@ module.exports = grammar({
           optional($.with_connection_clause),
         ),
       ),
+
+    export_model_statement: ($) => seq(kw("EXPORT MODEL"), field("model_name", $._table_path), $.option_clause),
 
     with_connection_clause: ($) =>
       seq(kw("WITH CONNECTION"), field("connection_name", alias($.identifier, $.connection_path))),
@@ -1362,7 +1564,7 @@ module.exports = grammar({
 
     system_variable: () => /@@[_a-zA-Z][._a-zA-Z0-9]*/,
     query_parameter: ($) => choice($._named_query_parameter, $._positional_query_parameter),
-    _named_query_parameter: (_) => /@+[_a-zA-Z][_a-zA-Z0-9]*/,
+    _named_query_parameter: (_) => /@+([_a-zA-Z][_a-zA-Z0-9]*|`[^`]+`)/,
     _positional_query_parameter: (_) => /\?/,
 
     type: ($) => $._bqtype,
@@ -1378,9 +1580,25 @@ module.exports = grammar({
     _unquoted_identifier: unquoted_identifier,
     _quoted_identifier: () => new RegExp("`[^`]+`"),
     _identifier: ($) => choice($._quoted_identifier, $._unquoted_identifier),
-    _dotted_identifier: ($) => seq($._identifier, token.immediate(".")),
-    identifier: ($) => choice(prec.right(seq(repeat($._dotted_identifier), $._identifier)), prec(100, $._type_chrono)),
-    _base_type: ($) => prec.left(seq($._unquoted_identifier, optional(seq("(", $.number, ")")))),
+    _dotted_identifier: ($) => seq(choice($._identifier, $._soft_keyword), token.immediate(".")),
+    identifier: ($) =>
+      choice(
+        prec.right($._identifier),
+        prec.right(seq(repeat1($._dotted_identifier), choice($._identifier, $._soft_keyword))),
+        prec(100, $._type_chrono),
+        $._soft_keyword,
+      ),
+    // Keywords that are not reserved and begin a literal or an argument, so they also name columns. ~keep
+    _soft_keyword: (_) =>
+      choice(
+        ...["JSON", "NUMERIC", "BIGNUMERIC", "DECIMAL", "BIGDECIMAL", "TABLE", "MODEL"].map((keyword) => kw(keyword)),
+      ),
+    // A project name may hold dashes, which only a path that names a table can take unquoted. ~keep
+    _table_path: ($) => choice($.identifier, alias($._dashed_path, $.identifier)),
+    _dashed_path: ($) =>
+      prec.right(seq($._dashed_project, repeat($._dotted_identifier), choice($._identifier, $._soft_keyword))),
+    _dashed_project: (_) => token(/[_a-zA-Z][_a-zA-Z0-9]*(-[_a-zA-Z0-9]+)+\./),
+    _base_type: ($) => prec.left(seq($._unquoted_identifier, optional(seq("(", commaSep1($.number), ")")))),
     string: ($) => seq($._string_start, repeat($._string_content), $._string_end),
     ordered_expression: ($) => seq($._expression, $._direction_keywords),
 
@@ -1413,7 +1631,13 @@ module.exports = grammar({
         $.argument_reference,
         $.select_subexpression,
         $.cast_expression,
+        $.with_expression,
       ),
+
+    // `WITH(name AS value, ..., result)`. ~keep
+    with_expression: ($) =>
+      seq(kw("WITH"), "(", repeat1(seq($.with_variable, ",")), field("result", $._expression), ")"),
+    with_variable: ($) => seq(field("name", $.identifier), $._keyword_as, field("value", $._expression)),
 
     _parenthesized_expression: ($) => prec("unary_exp", seq("(", $._expression, ")")),
 
@@ -1517,6 +1741,7 @@ module.exports = grammar({
           $._expression,
           $._keyword_as,
           alias($._bqtype, $.type_identifier),
+          optional($.collate_clause),
           optional($.cast_format_clause),
           ")",
         ),
@@ -1549,6 +1774,17 @@ function createCaseInsensitiveRegex(word) {
       .map((letter) => `[${letter.toLowerCase()}${letter.toUpperCase()}]`)
       .join(""),
   );
+}
+
+function caseInsensitiveSource(text) {
+  return createCaseInsensitiveRegex(text).source;
+}
+
+function setOperatorWithPrefix() {
+  const word = caseInsensitiveSource;
+  const prefix = `(${word("INNER")}|(${word("LEFT")}|${word("FULL")})(\\s+${word("OUTER")})?)`;
+  const operator = `(${word("UNION")}|${word("INTERSECT")}|${word("EXCEPT")})`;
+  return new RegExp(`${prefix}\\s+${operator}\\s+(${word("ALL")}|${word("DISTINCT")})`);
 }
 
 function commaSep1(rule) {

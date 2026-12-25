@@ -21,9 +21,12 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 
 These leave `ERROR` nodes:
 
-- Unquoted project names with dashes (`FROM my-project.dataset.table`); quoted names parse.
-- A column named `json` used as a bare argument (`TRIM(json)`).
-- Column name lists of views (`CREATE VIEW v (a, b) AS ...`).
+- A column named like a statement keyword (`delete`, `update`, `begin`, `commit` and so on) as a bare alias or after a
+  comma in a select list. Statements parse without the `;` BigQuery requires between them, so such a word there reads
+  as the next statement. With `AS`, or as the first item, it parses.
+- `interval`, `range` and `unnest` as unquoted column names, which BigQuery reserves or which begin an expression.
+- GoogleSQL syntax that BigQuery does not have: braced constructors (`STRUCT {a: 1}`), lambdas, `MODULE`,
+  `TABLESAMPLE RESERVOIR`, `INSERT OR IGNORE`, `ON CONFLICT` and `THEN RETURN`.
 
 ## Develop
 

@@ -1,0 +1,605 @@
+================================================================================
+Unquoted project names with dashes
+================================================================================
+
+SELECT a - b FROM my-project.dataset.table;
+INSERT INTO my-project.d.t SELECT 1;
+CREATE TABLE my-project.d.t (a INT64);
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (binary_expression
+              (identifier)
+              (identifier))))
+        (from_clause
+          (from_item
+            (identifier))))))
+  (insert_statement
+    (identifier)
+    (values_clause
+      (query_statement
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (number))))))))
+  (create_table_statement
+    (identifier)
+    (create_table_parameters
+      (column_definition
+        (identifier)
+        (column_type)))))
+
+================================================================================
+Non-reserved keywords as column names
+================================================================================
+
+SELECT json, TRIM(json), numeric + 1, t.table, model FROM d.table WHERE decimal = 1;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (identifier))
+          (select_expression
+            (function_call
+              (identifier)
+              (argument
+                (identifier))))
+          (select_expression
+            (binary_expression
+              (identifier)
+              (number)))
+          (select_expression
+            (identifier))
+          (select_expression
+            (identifier)))
+        (from_clause
+          (from_item
+            (identifier)))
+        (where_clause
+          (binary_expression
+            (identifier)
+            (number)))))))
+
+================================================================================
+View column lists
+================================================================================
+
+CREATE VIEW d.v (a OPTIONS(description='x'), b) OPTIONS(description='y') AS SELECT 1, 2;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (create_table_statement
+    (identifier)
+    (view_column_list
+      (view_column
+        (identifier)
+        (option_clause
+          (option_item
+            (identifier)
+            (string))))
+      (view_column
+        (identifier)))
+    (option_clause
+      (option_item
+        (identifier)
+        (string)))
+    (query_statement
+      (query_expr
+        (select
+          (select_list
+            (select_expression
+              (number))
+            (select_expression
+              (number))))))))
+
+================================================================================
+Table parameters and external table columns
+================================================================================
+
+CREATE TABLE FUNCTION d.f(t TABLE<a STRING>) AS SELECT * FROM t;
+CREATE EXTERNAL TABLE d.t (a INT64) OPTIONS(format='CSV');
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (create_table_function_statement
+    (identifier)
+    (create_table_function_parameters
+      (create_function_parameter
+        (identifier)
+        (table_type
+          (column_definition
+            (identifier)
+            (column_type)))))
+    (create_table_function_body
+      (query_statement
+        (query_expr
+          (select
+            (select_list
+              (select_all
+                (asterisk_expression)))
+            (from_clause
+              (from_item
+                (identifier))))))))
+  (create_external_table_statement
+    (identifier)
+    (create_table_parameters
+      (column_definition
+        (identifier)
+        (column_type)))
+    (option_clause
+      (option_item
+        (identifier)
+        (string)))))
+
+================================================================================
+Search and vector indexes
+================================================================================
+
+CREATE SEARCH INDEX i ON d.t(ALL COLUMNS);
+CREATE VECTOR INDEX i ON d.t(e) STORING(a) OPTIONS(index_type='IVF');
+DROP SEARCH INDEX IF EXISTS i ON d.t;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (create_index_statement
+    (identifier)
+    (identifier)
+    (all_columns))
+  (create_index_statement
+    (identifier)
+    (identifier)
+    (view_column
+      (identifier))
+    (identifier)
+    (option_clause
+      (option_item
+        (identifier)
+        (string))))
+  (drop_index_statement
+    (keyword_if_exists)
+    (identifier)
+    (identifier)))
+
+================================================================================
+Set operations with a mode and column matching
+================================================================================
+
+SELECT a FROM t UNION ALL BY NAME SELECT a FROM u;
+SELECT a FROM t FULL OUTER UNION ALL BY NAME ON (a) SELECT a FROM u;
+SELECT a FROM t LEFT EXCEPT DISTINCT CORRESPONDING SELECT a FROM u;
+SELECT a FROM t INTERSECT ALL SELECT a FROM u;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (set_operation
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (identifier)))
+            (from_clause
+              (from_item
+                (identifier)))))
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (identifier)))
+            (from_clause
+              (from_item
+                (identifier))))))))
+  (query_statement
+    (query_expr
+      (set_operation
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (identifier)))
+            (from_clause
+              (from_item
+                (identifier)))))
+        (identifier)
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (identifier)))
+            (from_clause
+              (from_item
+                (identifier))))))))
+  (query_statement
+    (query_expr
+      (set_operation
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (identifier)))
+            (from_clause
+              (from_item
+                (identifier)))))
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (identifier)))
+            (from_clause
+              (from_item
+                (identifier))))))))
+  (query_statement
+    (query_expr
+      (set_operation
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (identifier)))
+            (from_clause
+              (from_item
+                (identifier)))))
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (identifier)))
+            (from_clause
+              (from_item
+                (identifier)))))))))
+
+================================================================================
+Extract, casts and parameterized types
+================================================================================
+
+SELECT EXTRACT(WEEK(MONDAY) FROM d), EXTRACT(HOUR FROM ts AT TIME ZONE 'UTC'), CAST(x AS STRING(10) COLLATE 'und:ci'), CAST(y AS NUMERIC(10, 2));
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (function_call
+              (identifier)
+              (datetime_part)
+              (identifier)))
+          (select_expression
+            (function_call
+              (identifier)
+              (datetime_part)
+              (identifier)
+              (string)))
+          (select_expression
+            (cast_expression
+              (identifier)
+              (type_identifier
+                (number))
+              (collate_clause
+                (string))))
+          (select_expression
+            (cast_expression
+              (identifier)
+              (type_identifier
+                (number)
+                (number)))))))))
+
+================================================================================
+Query parameters for limits and frames
+================================================================================
+
+SELECT SUM(x) OVER (ROWS BETWEEN @n PRECEDING AND CURRENT ROW) FROM t LIMIT @n OFFSET ?;
+SELECT @`q`;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (function_call
+              (identifier)
+              (argument
+                (identifier))
+              (analytics_clause
+                (over_clause
+                  (window_specification
+                    (window_frame_clause
+                      (rows_range)
+                      (window_frame_between
+                        (between_from
+                          (query_parameter))
+                        (between_to
+                          (keyword_current_row))))))))))
+        (from_clause
+          (from_item
+            (identifier))))
+      (limit_clause
+        (query_parameter)
+        (query_parameter))))
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (query_parameter)))))))
+
+================================================================================
+WITH expressions
+================================================================================
+
+SELECT WITH(a AS 1, b AS a + 1, a + b);
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (with_expression
+              (with_variable
+                (identifier)
+                (number))
+              (with_variable
+                (identifier)
+                (binary_expression
+                  (identifier)
+                  (number)))
+              (binary_expression
+                (identifier)
+                (identifier)))))))))
+
+================================================================================
+Implicit unnest with offset and match recognize
+================================================================================
+
+SELECT * FROM t, t.items WITH OFFSET AS o;
+SELECT * FROM t MATCH_RECOGNIZE (ORDER BY b MEASURES 1 AS m PATTERN (x+) DEFINE x AS TRUE);
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_all
+            (asterisk_expression)))
+        (from_clause
+          (from_item
+            (join_operation
+              (from_item
+                (identifier))
+              (from_item
+                (identifier)
+                (unnest_withoffset))))))))
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_all
+            (asterisk_expression)))
+        (from_clause
+          (from_item
+            (identifier))
+          (match_recognize
+            (order_by_clause
+              (order_by_clause_body
+                (identifier)))
+            (measures_clause
+              (select_list
+                (select_expression
+                  (number)
+                  (as_alias
+                    (identifier)))))
+            (pattern_clause
+              (row_pattern
+                (identifier)
+                (pattern_quantifier)))
+            (define_clause
+              (pattern_variable_definition
+                (identifier)
+                (TRUE)))))))))
+
+================================================================================
+Labels and loop control
+================================================================================
+
+outer_loop: LOOP BREAK outer_loop; END LOOP outer_loop;
+b: BEGIN LEAVE b; END b;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (loop_statement
+    (label)
+    (break_statement
+      (identifier))
+    (identifier))
+  (begin_end_statement
+    (label)
+    (leave_statement
+      (identifier))
+    (identifier)))
+
+================================================================================
+CASE statement
+================================================================================
+
+CASE x WHEN 1 THEN SELECT 1; SELECT 2; ELSE SELECT 3; END CASE;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (case_statement
+    (identifier)
+    (when_statement
+      (number)
+      (query_statement
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (number))))))
+      (query_statement
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (number)))))))
+    (else_statement)
+    (else_statement
+      (query_statement
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (number)))))))))
+
+================================================================================
+Transactions and variables
+================================================================================
+
+BEGIN TRANSACTION;
+COMMIT TRANSACTION;
+ROLLBACK;
+COMMIT;
+SET @@query_label = 'a';
+SET (x, y) = (SELECT AS STRUCT 1, 2);
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (transaction_statement)
+  (transaction_statement)
+  (transaction_statement)
+  (transaction_statement)
+  (set_statement
+    (system_variable)
+    (string))
+  (set_statement
+    (identifier)
+    (identifier)
+    (select_subexpression
+      (query_expr
+        (select
+          (select_list
+            (select_expression
+              (number))
+            (select_expression
+              (number))))))))
+
+================================================================================
+Spark procedures and model export
+================================================================================
+
+CREATE PROCEDURE d.p() WITH CONNECTION `p.us.c` OPTIONS(engine='SPARK') LANGUAGE python AS r'x';
+EXPORT MODEL d.m OPTIONS(uri='gs://a');
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (create_procedure_statement
+    (identifier)
+    (procedure_parameters)
+    (with_connection_clause
+      (connection_path))
+    (option_clause
+      (option_item
+        (identifier)
+        (string)))
+    (language)
+    (create_function_body
+      (string)))
+  (export_model_statement
+    (identifier)
+    (option_clause
+      (option_item
+        (identifier)
+        (string)))))
+
+================================================================================
+Schema, reservation and capacity statements
+================================================================================
+
+ALTER SCHEMA d SET DEFAULT COLLATE 'und:ci';
+UNDROP SCHEMA d;
+ALTER TABLE IF EXISTS d.t ADD COLUMN a INT64;
+ALTER MODEL d.m SET OPTIONS(description='x');
+ALTER PROJECT p SET OPTIONS(a='x');
+ALTER ORGANIZATION SET OPTIONS(a='x');
+ALTER BI_CAPACITY `p.r.default` SET OPTIONS(size_gb=1);
+CREATE RESERVATION `p.r.r` OPTIONS(slot_capacity=100);
+DROP ASSIGNMENT `p.r.r.a`;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (alter_schema_statement
+    (identifier)
+    (default_collate_clause
+      (string)))
+  (undrop_schema_statement
+    (identifier))
+  (alter_table_column_statement
+    (keyword_if_exists)
+    (identifier)
+    (alter_column_actions_list
+      (add_column_action
+        (column_definition
+          (identifier)
+          (column_type)))))
+  (alter_resource_statement
+    (identifier)
+    (option_clause
+      (option_item
+        (identifier)
+        (string))))
+  (alter_resource_statement
+    (identifier)
+    (option_clause
+      (option_item
+        (identifier)
+        (string))))
+  (alter_resource_statement
+    (option_clause
+      (option_item
+        (identifier)
+        (string))))
+  (alter_resource_statement
+    (identifier)
+    (option_clause
+      (option_item
+        (identifier)
+        (number))))
+  (create_resource_statement
+    (identifier)
+    (option_clause
+      (option_item
+        (identifier)
+        (number))))
+  (drop_resource_statement
+    (identifier)))
