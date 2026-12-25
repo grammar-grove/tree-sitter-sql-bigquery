@@ -16521,10 +16521,6 @@
     "named": false
   },
   {
-    "type": "ROLLBACK",
-    "named": false
-  },
-  {
     "type": "ROLLUP",
     "named": false
   },
@@ -16661,7 +16657,7 @@
     "named": false
   },
   {
-    "type": "UNDROP",
+    "type": "UNDROP SCHEMA",
     "named": false
   },
   {

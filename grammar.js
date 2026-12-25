@@ -821,7 +821,11 @@ module.exports = grammar({
         field("resource_name", $.identifier),
       ),
     undrop_schema_statement: ($) =>
-      seq(kw("UNDROP"), $._keyword_schema, optional($.keyword_if_not_exists), field("schema_name", $.identifier)),
+      seq(
+        alias(phrase("UNDROP SCHEMA"), "UNDROP SCHEMA"),
+        optional($.keyword_if_not_exists),
+        field("schema_name", $.identifier),
+      ),
 
     case_statement: ($) =>
       seq(
@@ -839,10 +843,13 @@ module.exports = grammar({
         repeat1(seq($._statement_body, ";")),
       ),
 
-    // `COMMIT` and `ROLLBACK` alone need their `;`, so that they stay column names elsewhere. ~keep
+    // `COMMIT` and `ROLLBACK` alone need their `;`, so that they stay column names elsewhere. The words before
+    // `TRANSACTION` and `SCHEMA` are one token with them for the same reason. ~keep
     transaction_statement: (_) =>
       choice(
-        seq(choice(kw("BEGIN"), kw("COMMIT"), kw("ROLLBACK")), kw("TRANSACTION")),
+        alias(phrase("BEGIN TRANSACTION"), "TRANSACTION"),
+        alias(phrase("COMMIT TRANSACTION"), "TRANSACTION"),
+        alias(phrase("ROLLBACK TRANSACTION"), "TRANSACTION"),
         alias(token(prec(1, /([Cc][Oo][Mm][Mm][Ii][Tt]|[Rr][Oo][Ll][Ll][Bb][Aa][Cc][Kk])\s*;/)), "COMMIT"),
       ),
 
@@ -1773,6 +1780,21 @@ function createCaseInsensitiveRegex(word) {
       .split("")
       .map((letter) => `[${letter.toLowerCase()}${letter.toUpperCase()}]`)
       .join(""),
+  );
+}
+
+// Words that are keywords only when they stand together. ~keep
+function phrase(text) {
+  return token(
+    prec(
+      1,
+      new RegExp(
+        text
+          .split(" ")
+          .map((word) => caseInsensitiveSource(word))
+          .join("\\s+"),
+      ),
+    ),
   );
 }
 

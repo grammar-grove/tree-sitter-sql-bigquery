@@ -603,3 +603,48 @@ DROP ASSIGNMENT `p.r.r.a`;
         (number))))
   (drop_resource_statement
     (identifier)))
+
+================================================================================
+Words of transactions and UNDROP as column names
+================================================================================
+
+SELECT a, commit FROM t;
+SELECT a, rollback FROM t;
+SELECT a, undrop FROM t;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (identifier))
+          (select_expression
+            (identifier)))
+        (from_clause
+          (from_item
+            (identifier))))))
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (identifier))
+          (select_expression
+            (identifier)))
+        (from_clause
+          (from_item
+            (identifier))))))
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (identifier))
+          (select_expression
+            (identifier)))
+        (from_clause
+          (from_item
+            (identifier)))))))
