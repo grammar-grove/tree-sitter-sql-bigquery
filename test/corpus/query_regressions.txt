@@ -270,3 +270,125 @@ END FOR;
           (select_list
             (select_expression
               (identifier))))))))
+
+================================================================================
+OPERATORS: LIKE SOME is a quantified comparison
+================================================================================
+SELECT x LIKE SOME ('a%'), y NOT LIKE SOME ('b');
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (binary_expression
+              (identifier)
+              (quantitve_like_operator)
+              (quantitve_like_patterns
+                (like_pattern))))
+          (select_expression
+            (binary_expression
+              (identifier)
+              (quantitve_like_operator)
+              (quantitve_like_patterns
+                (like_pattern)))))))))
+
+================================================================================
+FUNCTIONS: RESPECT NULLS
+================================================================================
+SELECT FIRST_VALUE(a RESPECT NULLS) OVER (ORDER BY b), ARRAY_AGG(a IGNORE NULLS);
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (function_call
+              (identifier)
+              (argument
+                (identifier))
+              (analytics_clause
+                (over_clause
+                  (window_specification
+                    (order_by_clause
+                      (order_by_clause_body
+                        (identifier))))))))
+          (select_expression
+            (function_call
+              (identifier)
+              (argument
+                (identifier)))))))))
+
+================================================================================
+FUNCTIONS: date, time and range calls
+================================================================================
+SELECT DATE(2020, 1, 1), TIMESTAMP('x'), TIME(), RANGE(a, b), DATE(*);
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (function_call
+              (identifier)
+              (argument
+                (number))
+              (argument
+                (number))
+              (argument
+                (number))))
+          (select_expression
+            (function_call
+              (identifier)
+              (argument
+                (string))))
+          (select_expression
+            (function_call
+              (identifier)))
+          (select_expression
+            (function_call
+              (identifier)
+              (identifier)
+              (identifier)))
+          (select_expression
+            (function_call
+              (identifier)
+              (asterisk_expression))))))))
+
+================================================================================
+QUERY: ORDER BY and LIMIT apply to the whole set operation
+================================================================================
+SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 ORDER BY 1 LIMIT 2;
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (set_operation
+        (query_expr
+          (select
+            (select_list
+              (select_expression
+                (number)))))
+        (query_expr
+          (set_operation
+            (query_expr
+              (select
+                (select_list
+                  (select_expression
+                    (number)))))
+            (query_expr
+              (select
+                (select_list
+                  (select_expression
+                    (number))))))))
+      (order_by_clause
+        (order_by_clause_body
+          (number)))
+      (limit_clause))))

@@ -31,7 +31,7 @@ module.exports = grammar({
       "literal",
     ],
   ],
-  conflicts: ($) => [[$._query_term], [$.function_call], [$._literal, $.binary_expression]],
+  conflicts: ($) => [[$._query_primary], [$._literal, $.binary_expression]],
   externals: ($) => [$._string_start, $._string_content, $._string_end],
 
   word: ($) => $._unquoted_identifier,
@@ -76,6 +76,7 @@ module.exports = grammar({
     _keyword_or: (_) => kw("OR"),
     _keyword_like: (_) => kw("LIKE"),
     _keyword_repeat: (_) => kw("REPEAT"),
+    _keyword_some: (_) => kw("SOME"),
     _keyword_as: (_) => kw("AS"),
     _keyword_cast: (_) => choice(kw("CAST"), kw("SAFE_CAST")),
     _keyword_window: (_) => kw("WINDOW"),
@@ -684,25 +685,22 @@ module.exports = grammar({
     set_operation: ($) =>
       prec.right(
         seq(
-          alias($._query_term, $.query_expr),
+          alias($._query_primary, $.query_expr),
           field(
             "operator",
             choice(kw("UNION ALL"), kw("UNION DISTINCT"), kw("INTERSECT DISTINCT"), kw("EXCEPT DISTINCT")),
           ),
-          alias($._query_term, $.query_expr),
+          alias($._query_primary, $.query_expr),
         ),
       ),
     query_expr: ($) => prec.right(10, seq($._query_term, repeat($.pipe_operator))),
     // A query without pipe operators: those after a set operation apply to the whole of it. ~keep
-    _query_term: ($) =>
+    _query_term: ($) => prec.right(10, seq($._query_primary, optional($.order_by_clause), optional($.limit_clause))),
+    // The operand of a set operation: ORDER BY and LIMIT after one apply to the whole of it. ~keep
+    _query_primary: ($) =>
       prec.right(
         10,
-        seq(
-          optional($.cte_clause),
-          choice($.select, seq("(", $.query_expr, ")"), $.set_operation, $.from_clause),
-          optional($.order_by_clause),
-          optional($.limit_clause),
-        ),
+        seq(optional($.cte_clause), choice($.select, seq("(", $.query_expr, ")"), $.set_operation, $.from_clause)),
       ),
 
     /** *******************************************************************************
@@ -756,8 +754,10 @@ module.exports = grammar({
       prec.right(
         seq(
           $.keyword_aggregate,
-          optional(seq(commaSep1($.pipe_aggregate_item), optional(","))),
-          optional($.pipe_group_by_clause),
+          choice(
+            seq(commaSep1($.pipe_aggregate_item), optional(","), optional($.pipe_group_by_clause)),
+            $.pipe_group_by_clause,
+          ),
         ),
       ),
     pipe_group_by_clause: ($) =>
@@ -774,7 +774,10 @@ module.exports = grammar({
         ),
       ),
     pipe_distinct: ($) => $._keyword_distinct,
-    pipe_order_by: ($) => $.order_by_clause,
+    pipe_order_by: ($) => alias($._pipe_order_by_clause, $.order_by_clause),
+    // Pipe syntax allows a trailing comma here. ~keep
+    _pipe_order_by_clause: ($) => seq(kw("ORDER BY"), alias($._pipe_order_by_body, $.order_by_clause_body)),
+    _pipe_order_by_body: ($) => prec.right(seq(commaSep1($._order_by_item), optional(","))),
     pipe_set_operation: ($) =>
       prec.right(
         seq(
@@ -941,8 +944,8 @@ module.exports = grammar({
     differential_privacy_clause: ($) =>
       seq(kw("WITH DIFFERENTIAL_PRIVACY"), "OPTIONS", "(", optional(sep1($.option_item, ",")), ")"),
     window_clause: ($) => seq($._keyword_window, $.named_window_expression),
-    order_by_clause_body: ($) =>
-      commaSep1(seq($._expression, optional($._direction_keywords), optional($._nulls_preference))),
+    order_by_clause_body: ($) => commaSep1($._order_by_item),
+    _order_by_item: ($) => seq($._expression, optional($._direction_keywords), optional($._nulls_preference)),
     _direction_keywords: (_) => field("order", choice(kw("ASC"), kw("DESC"))),
     _nulls_preference: (_) => field("nulls_preference", choice(kw("NULLS FIRST"), kw("NULLS LAST"))),
     order_by_clause: ($) => seq(kw("ORDER BY"), $.order_by_clause_body),
@@ -1060,19 +1063,13 @@ module.exports = grammar({
             "(",
             optional(alias($._keyword_distinct, $.distinct)),
             optional(commaSep1(field("argument", choice($.argument, $.asterisk_expression)))),
-            optional(seq(optional(choice(kw("IGNORE", "RESPECT"))), kw("NULLS"))),
-            optional(choice($.having_max_clause, $.having_min_clause)),
-            optional($.order_by_clause),
-            optional($.limit_clause),
+            optional($._call_modifiers),
             ")",
             optional($.analytics_clause),
           ),
           // datetime functions
           seq(
-            field(
-              "function",
-              choice($.identifier, alias($._type_chrono, $.identifier), alias($._keyword_range, $.identifier)),
-            ),
+            field("function", alias($._keyword_range, $.identifier)),
             "(",
             optional(field("argument", commaSep1(choice($._expression, $.asterisk_expression)))),
             ")",
@@ -1089,6 +1086,19 @@ module.exports = grammar({
           // Special case for ARRAY
           seq(field("function", kw("ARRAY")), $.select_subexpression),
         ),
+      ),
+
+    _call_modifiers: ($) =>
+      choice(
+        seq(
+          seq(optional(choice(kw("IGNORE"), kw("RESPECT"))), kw("NULLS")),
+          optional(choice($.having_max_clause, $.having_min_clause)),
+          optional($.order_by_clause),
+          optional($.limit_clause),
+        ),
+        seq(choice($.having_max_clause, $.having_min_clause), optional($.order_by_clause), optional($.limit_clause)),
+        seq($.order_by_clause, optional($.limit_clause)),
+        $.limit_clause,
       ),
 
     having_max_clause: ($) => choice(seq(kw("HAVING"), kw("MAX"), alias($._expression, $.having_expression))),
@@ -1464,7 +1474,7 @@ module.exports = grammar({
 
     like_operator: ($) => seq(optional($._keyword_not), $._keyword_like),
     quantitve_like_operator: ($) =>
-      seq(optional($._keyword_not), $._keyword_like, choice(kw("ANY"), kw("SOME"), kw("ALL"))),
+      seq(optional($._keyword_not), $._keyword_like, choice(kw("ANY"), $._keyword_some, kw("ALL"))),
     quantitve_like_patterns: ($) => seq("(", commaSep1(alias($.string, $.like_pattern)), ")"),
 
     between_operator: ($) =>

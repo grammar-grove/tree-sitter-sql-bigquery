@@ -559,3 +559,36 @@ FROM t |> ;
 --------------------------------------------------------------------------------
 
 
+
+================================================================================
+PIPE: ORDER BY with a trailing comma
+================================================================================
+FROM t
+|> ORDER BY a DESC, b NULLS LAST,
+|> LIMIT 1;
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (from_clause
+        (from_item
+          (identifier)))
+      (pipe_operator
+        (pipe_order_by
+          (order_by_clause
+            (order_by_clause_body
+              (identifier)
+              (identifier)))))
+      (pipe_operator
+        (pipe_limit
+          (limit_clause))))))
+
+================================================================================
+PIPE: AGGREGATE needs an aggregate or a grouping
+:error
+================================================================================
+FROM t |> AGGREGATE;
+--------------------------------------------------------------------------------
+
+

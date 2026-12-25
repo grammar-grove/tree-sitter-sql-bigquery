@@ -86,9 +86,16 @@ static bool scan_string_start(Scanner *scanner, TSLexer *lexer) {
         lexer->advance(lexer, true);
     }
 
-    for (unsigned prefix = 0; prefix < 2; prefix++) {
+    // A literal takes at most one `r` and one `b`, in either order. ~keep
+    bool raw = false;
+    bool bytes = false;
+    for (;;) {
         int32_t c = lexer->lookahead;
-        if (c != 'r' && c != 'R' && c != 'b' && c != 'B') {
+        if (!raw && (c == 'r' || c == 'R')) {
+            raw = true;
+        } else if (!bytes && (c == 'b' || c == 'B')) {
+            bytes = true;
+        } else {
             break;
         }
         advance(lexer);

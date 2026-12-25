@@ -8241,7 +8241,7 @@
     },
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "FALSE",
@@ -14432,6 +14432,10 @@
   },
   {
     "type": "REPLICA",
+    "named": false
+  },
+  {
+    "type": "RESPECT",
     "named": false
   },
   {
