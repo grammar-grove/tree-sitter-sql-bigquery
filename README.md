@@ -21,9 +21,12 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 
 These leave `ERROR` nodes:
 
-- A column named like a statement keyword (`delete`, `update`, `begin` and so on) as a bare alias or after a comma in a
-  select list. Statements parse without the `;` BigQuery requires between them, so such a word there reads as the next
-  statement. With `AS`, or as the first item, it parses. `commit` and `rollback` read as statements only before `;`.
+- A column named like a statement keyword, unquoted and without `AS`, where the next statement could begin. Statements
+  parse without the `;` BigQuery requires between them, so such a word is read as a name only when what follows it
+  cannot continue a statement. What remains: `delete`, `begin`, `loop` and `repeat` before `FROM` (`delete FROM t` and
+  a block that opens with a pipe query are statements); `break`, `continue`, `iterate`, `leave`, `raise` and `return`
+  as a bare alias or after a comma before `FROM`, `;` or the end of the file; and any of these words before a new line
+  that starts something else. `commit` and `rollback` read as statements only before `;`.
 - `interval`, `range` and `unnest` as unquoted column names, which BigQuery reserves or which begin an expression.
 - GoogleSQL syntax that BigQuery does not have: braced constructors (`STRUCT {a: 1}`), lambdas, `MODULE`,
   `TABLESAMPLE RESERVOIR`, `INSERT OR IGNORE`, `ON CONFLICT` and `THEN RETURN`.

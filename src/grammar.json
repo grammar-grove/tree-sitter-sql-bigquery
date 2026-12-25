@@ -15589,6 +15589,10 @@
         {
           "type": "SYMBOL",
           "name": "_soft_keyword"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_keyword_name"
         }
       ]
     },
@@ -17265,6 +17269,10 @@
     {
       "type": "SYMBOL",
       "name": "_string_end"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_keyword_name"
     }
   ],
   "inline": [],

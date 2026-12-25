@@ -392,3 +392,74 @@ SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 ORDER BY 1 LIMIT 2;
         (order_by_clause_body
           (number)))
       (limit_clause))))
+
+================================================================================
+Statement keywords as names where no statement can begin
+================================================================================
+
+SELECT a delete, update, b insert, call AS c FROM t loop WHERE x;
+SELECT a, b, drop FROM t grant JOIN u ON x;
+SELECT a truncate;
+DELETE FROM t WHERE TRUE
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (identifier)
+            (as_alias
+              (identifier)))
+          (select_expression
+            (identifier))
+          (select_expression
+            (identifier)
+            (as_alias
+              (identifier)))
+          (select_expression
+            (identifier)
+            (as_alias
+              (identifier))))
+        (from_clause
+          (from_item
+            (identifier)
+            (as_alias
+              (identifier))))
+        (where_clause
+          (identifier)))))
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (identifier))
+          (select_expression
+            (identifier))
+          (select_expression
+            (identifier)))
+        (from_clause
+          (from_item
+            (join_operation
+              (from_item
+                (identifier)
+                (as_alias
+                  (identifier)))
+              (from_item
+                (identifier))
+              (join_condition
+                (identifier))))))))
+  (query_statement
+    (query_expr
+      (select
+        (select_list
+          (select_expression
+            (identifier)
+            (as_alias
+              (identifier)))))))
+  (delete_statement
+    (identifier)
+    (where_clause
+      (TRUE))))

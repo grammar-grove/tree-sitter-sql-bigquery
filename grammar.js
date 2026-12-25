@@ -32,7 +32,8 @@ module.exports = grammar({
     ],
   ],
   conflicts: ($) => [[$._query_primary], [$._literal, $.binary_expression]],
-  externals: ($) => [$._string_start, $._string_content, $._string_end],
+  // `_keyword_name` is a statement keyword that cannot begin a statement where it stands, so it is a name. ~keep
+  externals: ($) => [$._string_start, $._string_content, $._string_end, $._keyword_name],
 
   word: ($) => $._unquoted_identifier,
   rules: {
@@ -1594,6 +1595,7 @@ module.exports = grammar({
         prec.right(seq(repeat1($._dotted_identifier), choice($._identifier, $._soft_keyword))),
         prec(100, $._type_chrono),
         $._soft_keyword,
+        $._keyword_name,
       ),
     // Keywords that are not reserved and begin a literal or an argument, so they also name columns. ~keep
     _soft_keyword: (_) =>
