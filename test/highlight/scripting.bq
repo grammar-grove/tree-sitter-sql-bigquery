@@ -1,0 +1,32 @@
+SELECT a FROM t FULL OUTER UNION ALL BY NAME SELECT a FROM u;
+--              ^ keyword
+SELECT EXTRACT(HOUR FROM ts AT TIME ZONE 'UTC') FROM t;
+--                          ^ keyword
+BEGIN TRANSACTION;
+-- <- keyword
+COMMIT;
+-- <- keyword
+CREATE SEARCH INDEX i ON d.t(ALL COLUMNS);
+--     ^ keyword
+--                               ^ keyword
+CREATE VECTOR INDEX i ON d.t(e) STORING(a);
+--     ^ keyword
+--                              ^ keyword
+UNDROP SCHEMA s;
+-- <- keyword
+EXPORT MODEL m OPTIONS(URI = 'gs://b');
+-- <- keyword
+CREATE CAPACITY c OPTIONS(a = 1);
+--     ^ keyword
+CREATE RESERVATION r OPTIONS(a = 1);
+--     ^ keyword
+CREATE ASSIGNMENT r OPTIONS(a = 1);
+--     ^ keyword
+ALTER BI_CAPACITY b SET OPTIONS(a = 1);
+--    ^ keyword
+ALTER PROJECT p SET OPTIONS(a = 1);
+--    ^ keyword
+ALTER ORGANIZATION SET OPTIONS(a = 1);
+--    ^ keyword
+CASE x WHEN 1 THEN SELECT 1; END CASE;
+--                           ^ keyword
