@@ -27,7 +27,8 @@ These leave `ERROR` nodes:
   a block that opens with a pipe query are statements); `break`, `continue`, `iterate`, `leave`, `raise` and `return`
   as a bare alias or after a comma before `FROM`, `;` or the end of the file; and any of these words before a new line
   that starts something else. `commit` and `rollback` read as statements only before `;`.
-- `interval`, `range` and `unnest` as unquoted column names, which BigQuery reserves or which begin an expression.
+- `interval`, `range` and `unnest` as unquoted column names, which BigQuery reserves or which begin an expression. In
+  `SELECT a, interval FROM t` there is no `ERROR` node, but the tree holds an interval.
 - GoogleSQL syntax that BigQuery does not have: braced constructors (`STRUCT {a: 1}`), lambdas, `MODULE`,
   `TABLESAMPLE RESERVOIR`, `INSERT OR IGNORE`, `ON CONFLICT` and `THEN RETURN`.
 
